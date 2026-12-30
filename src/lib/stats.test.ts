@@ -101,15 +101,22 @@ test('les barres vont par jour, ou par semaine pour tout l’historique', () => 
 test('les apps après la cinquième et les dictées sans app vont dans les autres', () => {
   const top = ['A', 'B', 'C', 'D', 'E']
   const list = top.map((app, i) => said('2026-12-30', 100 - i, app))
-  const last = (extra: DictationStat[]) =>
-    computeStats([...list, ...extra], [], 7, 40, now()).apps.slice(5)
+  const stats = (extra: DictationStat[]) => computeStats([...list, ...extra], [], 7, 40, now())
+  const last = (extra: DictationStat[]) => stats(extra).apps.slice(5)
 
   expect(last([])).toEqual([])
   expect(last([said('2026-12-30', 5, null)])).toMatchObject([{ name: 'Autres apps', words: 5 }])
   const mail = said('2026-12-30', 10, 'Mail')
   expect(last([mail, said('2026-12-30', 5, null)])).toMatchObject([
-    { app: null, name: '1 autre app', words: 15, exclude: top },
+    { app: null, name: '1 autre app', words: 15 },
   ])
+  expect(stats([mail, said('2026-12-30', 5, null)])).toMatchObject({
+    otherApps: [
+      { app: 'Mail', words: 10 },
+      { app: null, name: 'App inconnue', words: 5 },
+    ],
+    known: [...top, 'Mail'],
+  })
   expect(last([mail, said('2026-12-30', 10, 'Notion')])).toMatchObject([{ name: '2 autres apps' }])
 })
 

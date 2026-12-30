@@ -155,7 +155,7 @@ fn place(window: &WebviewWindow, display: Display) -> tauri::Result<()> {
     };
     let size = SIZE.to_physical::<i32>(monitor.scale_factor());
     let x = monitor.position().x + (monitor.size().width as i32 - size.width) / 2;
-    let y = if display == Display::Notch {
+    let y = if matches!(display, Display::Notch | Display::Island) {
         monitor.position().y
     } else {
         let area = monitor.work_area();

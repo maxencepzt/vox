@@ -43,7 +43,7 @@
     api.hideOverlay(event.dataTransfer?.dropEffect === 'none' ? 10 : 0)
 </script>
 
-<div class={['place', { top: view.display === 'notch' }]}>
+<div class={['place', { top: view.display === 'notch' || view.display === 'island' }]}>
   {#if view.state !== 'idle'}
     <!-- Au clavier, le même texte se colle : il est aussi dans le presse-papiers. -->
     <div class={['appear', { movable }]} role="group" draggable={movable} {ondragstart} {ondragend}>

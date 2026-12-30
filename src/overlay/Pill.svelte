@@ -18,7 +18,7 @@
   import Icon from '../lib/Icon.svelte'
 
   interface Props {
-    shape: 'panel' | 'notch' | 'capsule'
+    shape: 'panel' | 'notch' | 'island' | 'capsule'
     state: 'listening' | 'transcribing' | 'done' | 'loop' | 'error'
     app?: { name: string; icon: string | null } | null
     elapsed: number
@@ -155,8 +155,8 @@
         {/if}
       </div>
     </div>
-  {:else if shape === 'notch'}
-    <div class={['notch', { mac, small: state === 'listening' }]}>
+  {:else if shape !== 'capsule'}
+    <div class={['notch', { mac, small: state === 'listening', island: shape === 'island' }]}>
       <div class="top">
         {@render symbol()}
         {#if state === 'listening'}{@render clock()}{:else}{@render appIcon(24)}{/if}
@@ -314,6 +314,19 @@
   .notch::after {
     right: -10px;
     background: radial-gradient(circle at 100% 100%, transparent 9.5px, var(--card) 10px);
+  }
+  /* Une pilule détachée du bord, autour de la Dynamic Island. macOS dessine la sienne par-dessus et
+     l'élargit à environ 150 px : le milieu de la première ligne doit rester vide. */
+  .notch.island {
+    margin-top: 2px;
+    border-radius: 17px;
+  }
+  .island::before,
+  .island::after {
+    content: none;
+  }
+  .island .top {
+    height: 34px;
   }
   .top,
   .bottom {

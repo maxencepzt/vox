@@ -23,7 +23,8 @@ Un écran se recharge quand Rust émet l'événement qui le concerne, comme `phr
 - **Classes communes** : `.card`, `.well`, `.btn`, `.segments`, `.switch`, `.field` et `.glow` (carte rose dont la lumière suit la souris). Utilise-les avant d'écrire du CSS.
 - **Police** : Host Grotesk, embarquée dans l'app.
 - **Icônes** : un tracé par icône dans `src/lib/Icon.svelte`. Les apps et les modèles gardent leur vrai logo.
-- **Graphiques** : les barres partent toujours du bas, avec leur valeur écrite.
+- **Graphiques** : les barres verticales partent toujours du bas, les barres horizontales sont arrondies des deux côtés. Leur valeur est écrite.
+- **Tes apps** : l'accueil montre les cinq premières. La ligne « autres apps » se déplie, et chaque app ouvre ses phrases dans l'historique. `computeStats` donne toutes les barres à la même échelle.
 - **Accessibilité** : tout se fait au clavier, le focus se voit, une information ne passe jamais par la couleur seule, et les animations respectent `prefers-reduced-motion`.
 
 ## La petite fenêtre

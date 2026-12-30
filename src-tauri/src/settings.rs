@@ -9,6 +9,7 @@ pub const KEY: &str = "settings";
 pub enum Display {
     Panel,
     Notch,
+    Island,
     Capsule,
 }
 

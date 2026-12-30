@@ -251,6 +251,7 @@
     background: var(--r0);
   }
   progress::-webkit-progress-value {
+    border-radius: 3px;
     background: var(--data);
   }
   .percent {
