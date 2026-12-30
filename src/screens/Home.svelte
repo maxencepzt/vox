@@ -301,7 +301,7 @@
           </div>
         {:else}
           <p class="mute none">
-            Rien pour l'instant. Maintiens {settings.current.shortcutLabel} et parle.
+            Rien pour l'instant. Appuie sur {settings.current.shortcutLabel} et parle.
           </p>
         {/each}
       </section>
@@ -310,7 +310,7 @@
     <section class="card empty">
       <h2>Vox n'a encore rien entendu</h2>
       <p class="mute">
-        Choisis un modèle dans l'écran Modèles, puis maintiens {settings.current.shortcutLabel} et parle.
+        Choisis un modèle dans l'écran Modèles, puis appuie sur {settings.current.shortcutLabel} et parle.
       </p>
     </section>
   {/if}

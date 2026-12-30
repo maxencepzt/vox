@@ -8,6 +8,8 @@ mod files;
 mod history;
 mod media;
 mod models;
+#[cfg(target_os = "macos")]
+mod modifiers;
 mod overlay;
 mod settings;
 mod shortcut;

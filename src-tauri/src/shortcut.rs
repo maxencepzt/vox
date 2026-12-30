@@ -1,5 +1,7 @@
 //! Raccourci clavier qui marche dans toutes les apps.
 
+#[cfg(target_os = "macos")]
+use crate::modifiers;
 use crate::{
     dictation::{Dictation, Order},
     state::{said, state},
@@ -20,15 +22,25 @@ pub fn plugin() -> TauriPlugin<Wry> {
 
 /// Remplace le raccourci actif. Si le nouveau est refusé, l'ancien est remis.
 pub fn replace(app: &AppHandle, wanted: &str) -> Result<(), String> {
-    let manager = app.global_shortcut();
-    let _ = manager.unregister_all();
-    manager.register(wanted).map_err(|e| {
-        let _ = manager.register(state(app).settings().shortcut.as_str());
+    pause(app);
+    register(app, wanted).map_err(|e| {
+        let _ = register(app, &state(app).settings().shortcut);
         said("Ce raccourci est déjà pris ou impossible")(e)
     })
+}
+
+fn register(app: &AppHandle, wanted: &str) -> Result<(), tauri_plugin_global_shortcut::Error> {
+    #[cfg(target_os = "macos")]
+    if let Some(keys) = modifiers::parse(wanted) {
+        modifiers::watch(app, keys);
+        return Ok(());
+    }
+    app.global_shortcut().register(wanted)
 }
 
 /// Coupe le raccourci pendant que l'utilisateur en enregistre un autre.
 pub fn pause(app: &AppHandle) {
     let _ = app.global_shortcut().unregister_all();
+    #[cfg(target_os = "macos")]
+    modifiers::watch(app, 0);
 }

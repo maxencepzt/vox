@@ -22,11 +22,16 @@ const SHORTEST: f32 = 0.3;
 // shortcut: tout l'enregistrement reste en mémoire, environ 11 Mo par minute,
 // à écrire sur le disque si on veut dicter plus longtemps.
 const LONGEST: f32 = 15.0 * 60.0;
+/// Un appui plus court laisse l'écoute ouverte : elle finit à l'appui suivant.
+const TAP: Duration = Duration::from_millis(400);
 const LEVEL_EVERY: Duration = Duration::from_millis(60);
 
 pub enum Order {
     ShortcutPressed,
     ShortcutReleased,
+    /// Les touches servaient en fait au raccourci d'une autre app.
+    #[cfg_attr(not(target_os = "macos"), expect(dead_code))]
+    ShortcutCancelled,
     /// Bouton de l'app : essaie un modèle précis, ou celui des réglages.
     Button {
         model: Option<String>,
@@ -75,8 +80,9 @@ fn run(app: &AppHandle, orders: &Receiver<Order>) {
     let mut paster = None;
     let mut session: Option<Session> = None;
     let mut hide_at: Option<Instant> = None;
-    // Mode basculer : le deuxième appui finit la dictée au relâchement, sinon la touche gênerait le collage.
+    // Le deuxième appui finit la dictée au relâchement, sinon la touche gênerait le collage.
     let mut ending = false;
+    let mut pressed = Instant::now();
     let mut next: Option<Order> = None;
     loop {
         let wait = match (&session, hide_at) {
@@ -96,10 +102,21 @@ fn run(app: &AppHandle, orders: &Receiver<Order>) {
                 (false, false)
             }
             Some(Order::ShortcutPressed) => {
-                ending = session.is_some() && !hold;
+                pressed = Instant::now();
+                ending = session.is_some();
                 (session.is_none(), false)
             }
-            Some(Order::ShortcutReleased) => (false, ending || hold && session.as_ref().is_some_and(|s| s.paste)),
+            Some(Order::ShortcutReleased) => {
+                (false, ending || session.as_ref().is_some_and(|s| s.paste) && release_ends(hold, pressed.elapsed()))
+            }
+            Some(Order::ShortcutCancelled) => {
+                // L'appui qui vient de lancer la dictée ne lui était pas destiné. Une dictée déjà en cours continue.
+                if !ending && session.take().is_some() {
+                    hide_at = Some(Instant::now());
+                }
+                ending = false;
+                (false, false)
+            }
             Some(Order::Button { .. }) => (session.is_none(), session.is_some()),
             None => {
                 let over = |s: &Session| s.recording.is_lost() || s.recording.seconds() > LONGEST;
@@ -129,7 +146,7 @@ fn run(app: &AppHandle, orders: &Receiver<Order>) {
                 match order {
                     Order::Copy(text, answer) => drop(answer.send(copy(&mut paster, &text))),
                     Order::ShortcutPressed => held = hold,
-                    Order::ShortcutReleased => held = false,
+                    Order::ShortcutReleased | Order::ShortcutCancelled => held = false,
                     Order::Button { .. } => {}
                 }
             }
@@ -141,6 +158,11 @@ fn run(app: &AppHandle, orders: &Receiver<Order>) {
             overlay::show(app, View::Idle);
         }
     }
+}
+
+/// Un appui court laisse les mains libres, un appui long finit la dictée quand on relâche.
+fn release_ends(hold: bool, pressed_for: Duration) -> bool {
+    hold && pressed_for >= TAP
 }
 
 /// Le presse-papiers, ouvert au premier besoin et gardé ensuite.
@@ -240,4 +262,17 @@ fn finish(app: &AppHandle, session: Session, paster: &mut Option<Paster>) -> Res
     };
     overlay::show(app, view);
     Ok(Instant::now() + Duration::from_secs(visible))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_tap_keeps_listening_and_a_long_press_ends_on_release() {
+        let [tap, long] = [120, 2000].map(Duration::from_millis);
+        assert!(!release_ends(true, tap));
+        assert!(release_ends(true, long));
+        assert!(!release_ends(false, long));
+    }
 }

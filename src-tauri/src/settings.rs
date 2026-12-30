@@ -28,7 +28,7 @@ pub struct Settings {
     pub shortcut: String,
     /// Le raccourci tel qu'il est écrit sur le clavier de l'utilisateur.
     pub shortcut_label: String,
-    /// Dicter tant que le raccourci est enfoncé, ou d'un appui à l'autre.
+    /// Relâcher un raccourci gardé enfoncé finit la dictée. Sinon, seul un deuxième appui la finit.
     pub hold: bool,
     pub display: Display,
     /// Vide : le micro par défaut du système.

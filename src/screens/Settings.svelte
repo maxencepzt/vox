@@ -5,7 +5,7 @@
   import { models } from '../lib/models.svelte'
   import { isMac } from '../lib/platform'
   import { settings } from '../lib/settings.svelte'
-  import { readShortcut } from '../lib/shortcut'
+  import { readModifiers, readShortcut } from '../lib/shortcut'
   import { theme } from '../lib/theme.svelte'
   import { attempt, toast } from '../lib/toast.svelte'
   import Pill from '../overlay/Pill.svelte'
@@ -29,6 +29,8 @@
   let microphones = $state<Microphone[]>([])
   let canPaste = $state(true)
   let recording = $state(false)
+  /** Le plus de touches ⌃ ⌥ ⇧ ⌘ tenues ensemble, gardé si aucune autre ne suit. */
+  let modifiers: ReturnType<typeof readModifiers>
   let erasing = $state(false)
   /** Durée plus courte, à confirmer : elle efface tout de suite les phrases trop vieilles. */
   let shorter = $state<number | null>(null)
@@ -52,6 +54,7 @@
 
   function record(on: boolean) {
     recording = on
+    modifiers = undefined
     void attempt(api.pauseShortcut(on))
   }
   onDestroy(() => recording && record(false))
@@ -61,8 +64,14 @@
     event.preventDefault()
     if (event.key === 'Escape') return record(false)
     const read = readShortcut(event, isMac)
-    if (!read) return
+    if (read) return save(read)
+    // shortcut: macOS seulement, à ouvrir ailleurs quand la partie Rust saura lire ces touches.
+    if (isMac) modifiers = readModifiers(event) ?? modifiers
+  }
+
+  async function save(read: NonNullable<typeof modifiers>) {
     recording = false
+    modifiers = undefined
     await settings.change(read)
     // Même raccourci qu'avant, ou refusé : celui des réglages doit remarcher.
     await attempt(api.pauseShortcut(false))
@@ -107,6 +116,7 @@
           ? undefined
           : `Changer le raccourci, actuellement ${settings.current.shortcutLabel}`}
         {onkeydown}
+        onkeyup={() => modifiers && save(modifiers)}
         onclick={(e) => {
           // WebKit ne donne pas le focus à un bouton cliqué, et sans lui les touches n'arrivent pas.
           e.currentTarget.focus()
@@ -122,8 +132,8 @@
         Déclenchement
         <span class="hint">
           {settings.current.hold
-            ? 'Garde le raccourci enfoncé, relâche pour coller.'
-            : 'Un appui pour démarrer, un autre pour coller.'}
+            ? 'Appuie une fois et parle, un autre appui colle. Ou garde enfoncé et relâche pour coller.'
+            : 'Un appui pour démarrer, un autre pour coller, même si tu gardes enfoncé.'}
         </span>
       </span>
       <div class="segments" role="group" aria-label="Déclenchement">
@@ -131,7 +141,7 @@
           aria-pressed={settings.current.hold}
           onclick={() => settings.change({ hold: true })}
         >
-          Maintenir
+          Automatique
         </button>
         <button
           aria-pressed={!settings.current.hold}

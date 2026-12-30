@@ -1,6 +1,6 @@
 # Vox
 
-Dictée vocale 100 % locale pour macOS, Windows et Linux. Tu maintiens un raccourci, tu parles, le texte arrive dans l'app où tu écrivais. Rien ne quitte ta machine.
+Dictée vocale 100 % locale pour macOS, Windows et Linux. Tu appuies sur un raccourci, tu parles, le texte arrive dans l'app où tu écrivais. Rien ne quitte ta machine.
 
 - Modèles à télécharger dans l'app : Parakeet V3, Cohere Transcribe, Whisper. Un modèle whisper.cpp (`.bin`) peut aussi s'importer.
 - Historique, statistiques, dictionnaire personnel, transcription de fichiers audio et vidéo.
@@ -21,7 +21,7 @@ Sous Linux, installe aussi les paquets listés dans `.github/workflows/ci.yml`.
 ## Premier usage
 
 1. Écran Modèles : télécharge Parakeet V3 (660 Mo), le plus rapide en français.
-2. Maintiens ⌥ Espace (Ctrl Maj Espace ailleurs que sur macOS), parle, relâche.
+2. Appuie sur ⌥ Espace (Ctrl Maj Espace ailleurs que sur macOS), parle, puis appuie encore. Ou garde les touches enfoncées et relâche à la fin. Sur macOS, le raccourci peut se passer de lettre, comme ⌃ ⌥ ⌘.
 3. macOS demande le micro à la première dictée. Pour que le texte se colle tout seul, va dans Réglages, « Coller à ta place ». Sans cette autorisation, Vox copie seulement le texte.
 
 Fermer la fenêtre laisse Vox écouter le raccourci. On quitte depuis son icône, dans la barre des menus ou la zone de notification.
