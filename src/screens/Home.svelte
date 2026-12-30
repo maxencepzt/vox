@@ -375,7 +375,7 @@
   .voice,
   .keyboard {
     height: 14px;
-    border-radius: 0 4px 4px 0;
+    border-radius: 4px;
   }
   .voice {
     background: currentColor;
@@ -526,7 +526,7 @@
     display: block;
     height: 6px;
     margin-top: 3px;
-    border-radius: 0 3px 3px 0;
+    border-radius: 3px;
     background: var(--data);
   }
   .others {
