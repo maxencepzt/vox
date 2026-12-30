@@ -7,7 +7,7 @@ use crate::{
     history::{self, Phrase},
     overlay::{self, View},
     settings::Settings,
-    state::state,
+    state::{said, state},
     target::{ActiveApp, Paster, active_app},
     text,
 };
@@ -31,7 +31,7 @@ pub enum Order {
     Button {
         model: Option<String>,
     },
-    Copy(String),
+    Copy(String, Sender<Result<(), String>>),
 }
 
 pub struct Dictation(Sender<Order>);
@@ -39,6 +39,13 @@ pub struct Dictation(Sender<Order>);
 impl Dictation {
     pub fn send(&self, order: Order) {
         let _ = self.0.send(order);
+    }
+
+    /// Copie un texte et attend le résultat.
+    pub fn copy(&self, text: String) -> Result<(), String> {
+        let (sender, answer) = channel();
+        self.send(Order::Copy(text, sender));
+        answer.recv().unwrap_or_else(|e| Err(e.to_string())).map_err(said("Texte non copié"))
     }
 }
 
@@ -65,32 +72,39 @@ pub fn start(app: &AppHandle) {
 }
 
 fn run(app: &AppHandle, orders: &Receiver<Order>) {
-    let mut paster = Paster::new().map_err(|e| eprintln!("presse-papiers : {e}")).ok();
+    let mut paster = None;
     let mut session: Option<Session> = None;
     let mut hide_at: Option<Instant> = None;
+    // Mode basculer : le deuxième appui finit la dictée au relâchement, sinon la touche gênerait le collage.
+    let mut ending = false;
+    let mut next: Option<Order> = None;
     loop {
         let wait = match (&session, hide_at) {
             (Some(_), _) => LEVEL_EVERY,
             (None, Some(at)) => at.saturating_duration_since(Instant::now()),
             (None, None) => Duration::MAX,
         };
-        let order = match orders.recv_timeout(wait) {
+        let order = match next.take().map_or_else(|| orders.recv_timeout(wait), Ok) {
             Ok(order) => Some(order),
             Err(RecvTimeoutError::Timeout) => None,
             Err(RecvTimeoutError::Disconnected) => return,
         };
         let hold = state(app).settings().hold;
         let (begin, end) = match &order {
-            Some(Order::Copy(text)) => {
-                if let Some(paster) = &mut paster {
-                    let _ = paster.copy(text);
-                }
+            Some(Order::Copy(text, answer)) => {
+                let _ = answer.send(copy(&mut paster, text));
                 (false, false)
             }
-            Some(Order::ShortcutPressed) => (session.is_none(), session.is_some() && !hold),
-            Some(Order::ShortcutReleased) => (false, hold && session.as_ref().is_some_and(|s| s.paste)),
+            Some(Order::ShortcutPressed) => {
+                ending = session.is_some() && !hold;
+                (session.is_none(), false)
+            }
+            Some(Order::ShortcutReleased) => (false, ending || hold && session.as_ref().is_some_and(|s| s.paste)),
             Some(Order::Button { .. }) => (session.is_none(), session.is_some()),
-            None => (false, session.as_ref().is_some_and(|s| s.recording.seconds() > LONGEST)),
+            None => {
+                let over = |s: &Session| s.recording.is_lost() || s.recording.seconds() > LONGEST;
+                (false, session.as_ref().is_some_and(over))
+            }
         };
         if begin {
             let button = match order {
@@ -103,13 +117,23 @@ fn run(app: &AppHandle, orders: &Receiver<Order>) {
                 Err(failure) => hide_at = Some(fail(app, None, failure)),
             }
         } else if end && let Some(session) = session.take() {
+            ending = false;
             let target = session.app.clone();
-            hide_at = Some(match finish(app, session, paster.as_mut()) {
+            hide_at = Some(match finish(app, session, &mut paster) {
                 Ok(at) => at,
                 Err(failure) => fail(app, target, failure),
             });
-            // Les appuis reçus pendant la transcription visaient l'ancienne dictée.
-            while orders.try_recv().is_ok() {}
+            // Pendant la transcription : les copies comptent, et une touche encore maintenue lance la dictée suivante.
+            let mut held = false;
+            for order in orders.try_iter() {
+                match order {
+                    Order::Copy(text, answer) => drop(answer.send(copy(&mut paster, &text))),
+                    Order::ShortcutPressed => held = hold,
+                    Order::ShortcutReleased => held = false,
+                    Order::Button { .. } => {}
+                }
+            }
+            next = held.then_some(Order::ShortcutPressed);
         } else if let Some(session) = &session {
             overlay::level(app, session.recording.level());
         } else if hide_at.is_some_and(|at| at <= Instant::now()) {
@@ -117,6 +141,18 @@ fn run(app: &AppHandle, orders: &Receiver<Order>) {
             overlay::show(app, View::Idle);
         }
     }
+}
+
+/// Le presse-papiers, ouvert au premier besoin et gardé ensuite.
+fn clipboard(paster: &mut Option<Paster>) -> Result<&mut Paster, String> {
+    if paster.is_none() {
+        *paster = Some(Paster::new()?);
+    }
+    paster.as_mut().ok_or_else(String::new)
+}
+
+fn copy(paster: &mut Option<Paster>, text: &str) -> Result<(), String> {
+    clipboard(paster)?.copy(text)
 }
 
 fn fail(app: &AppHandle, target: Option<ActiveApp>, Failure { message, hint, screen }: Failure) -> Instant {
@@ -149,9 +185,9 @@ fn listen(app: &AppHandle, button: Option<Option<String>>) -> Result<Session, Fa
 }
 
 /// Répond l'heure à laquelle cacher l'affichage.
-fn finish(app: &AppHandle, session: Session, paster: Option<&mut Paster>) -> Result<Instant, Failure> {
+fn finish(app: &AppHandle, session: Session, paster: &mut Option<Paster>) -> Result<Instant, Failure> {
     let Session { recording, app: target, model, settings, paste } = session;
-    let seconds = recording.seconds();
+    let (seconds, lost) = (recording.seconds(), recording.is_lost());
     if seconds < SHORTEST {
         return Ok(Instant::now());
     }
@@ -173,13 +209,9 @@ fn finish(app: &AppHandle, session: Session, paster: Option<&mut Paster>) -> Res
         return Err(Failure { message: "Rien entendu", hint, screen: "settings" });
     }
     let words = text::count_words(&text);
-    let mut pasted = false;
-    if let Some(paster) = paster {
-        pasted = paste && paster.paste(&text).map_err(|e| eprintln!("collage : {e}")).is_ok();
-        if !paste {
-            let _ = paster.copy(&text);
-        }
-    }
+    let pasted =
+        paste && clipboard(paster).and_then(|p| p.paste(&text)).map_err(|e| eprintln!("collage : {e}")).is_ok();
+    let copied = if pasted { Ok(()) } else { copy(paster, &text) };
     let phrase = Phrase {
         id: 0,
         at: String::new(),
@@ -191,9 +223,15 @@ fn finish(app: &AppHandle, session: Session, paster: Option<&mut Paster>) -> Res
         seconds,
         model,
     };
-    match history::record(&mut state(app).db(), target.as_ref(), &phrase, settings.keep_days) {
+    let recorded = history::record(&mut state(app).db(), target.as_ref(), &phrase, settings.keep_days);
+    match recorded {
         Ok(()) => drop(app.emit("phrases", ())),
         Err(e) => eprintln!("historique : {e}"),
+    }
+    copied.map_err(|hint| Failure { message: "Texte non copié", hint, screen: "history" })?;
+    if lost {
+        let hint = format!("Le début de ta dictée est {}.", if pasted { "collé" } else { "copié" });
+        return Err(Failure { message: "Micro débranché", hint, screen: "settings" });
     }
     let (view, visible) = if removed > 0 {
         (View::Loop { app: target, text, raw, words, removed, pasted }, 6)

@@ -99,7 +99,13 @@ fn clicked(app: &AppHandle, event: MenuEvent) {
         "dictate" => app.state::<Dictation>().send(Order::Button { model: None }),
         "copy" => {
             if let Some(text) = last_phrase(app) {
-                app.state::<Dictation>().send(Order::Copy(text));
+                let app = app.clone();
+                // La copie attend la fin d'une transcription : pas sur le fil du menu.
+                std::thread::spawn(move || {
+                    if let Err(e) = app.state::<Dictation>().copy(text) {
+                        eprintln!("menu : {e}");
+                    }
+                });
             }
         }
         "open" => show(app),

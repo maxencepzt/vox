@@ -1,12 +1,18 @@
 //! Capture du micro, ramenée en mono 16 kHz, le format attendu par les modèles.
 
 use cpal::{
-    FromSample, Sample, SampleFormat, SizedSample, Stream, StreamConfig,
+    ErrorKind, FromSample, Sample, SampleFormat, SizedSample, Stream, StreamConfig,
     traits::{DeviceTrait, HostTrait, StreamTrait},
 };
 use rubato::{Fft, FixedSync, Resampler, audioadapter::Adapter, audioadapter_buffers::direct::SequentialSliceOfVecs};
 use serde::Serialize;
-use std::sync::{Arc, Mutex};
+use std::{
+    sync::{
+        Arc, Mutex,
+        atomic::{AtomicBool, Ordering},
+    },
+    time::Instant,
+};
 
 pub const RATE: usize = 16_000;
 
@@ -28,6 +34,8 @@ pub fn microphones() -> Vec<Microphone> {
 
 pub struct Recording {
     stream: Stream,
+    started: Instant,
+    lost: Arc<AtomicBool>,
     samples: Arc<Mutex<Vec<f32>>>,
     rate: usize,
 }
@@ -42,6 +50,7 @@ impl Recording {
             .ok_or("Aucun micro trouvé")?;
         let config = device.default_input_config().map_err(|e| e.to_string())?;
         let samples = Arc::new(Mutex::new(Vec::new()));
+        let lost = Arc::new(AtomicBool::new(false));
         let build = match config.sample_format() {
             SampleFormat::F32 => open::<f32>,
             SampleFormat::I16 => open::<i16>,
@@ -50,9 +59,9 @@ impl Recording {
             SampleFormat::U8 => open::<u8>,
             other => return Err(format!("Format de micro inconnu : {other}")),
         };
-        let stream = build(&device, config.config(), samples.clone()).map_err(|e| e.to_string())?;
+        let stream = build(&device, config.config(), samples.clone(), lost.clone()).map_err(|e| e.to_string())?;
         stream.play().map_err(|e| e.to_string())?;
-        Ok(Self { stream, samples, rate: config.sample_rate() as usize })
+        Ok(Self { stream, started: Instant::now(), lost, samples, rate: config.sample_rate() as usize })
     }
 
     /// Volume des derniers instants, de 0 (silence) à 1 (voix forte).
@@ -65,7 +74,12 @@ impl Recording {
     }
 
     pub fn seconds(&self) -> f32 {
-        self.samples.lock().unwrap().len() as f32 / self.rate as f32
+        self.started.elapsed().as_secs_f32()
+    }
+
+    /// Le micro a été débranché ou coupé par le système : plus aucun son n'arrivera.
+    pub fn is_lost(&self) -> bool {
+        self.lost.load(Ordering::Relaxed)
     }
 
     pub fn finish(self) -> Result<Vec<f32>, String> {
@@ -79,6 +93,7 @@ fn open<T: SizedSample>(
     device: &cpal::Device,
     config: StreamConfig,
     samples: Arc<Mutex<Vec<f32>>>,
+    lost: Arc<AtomicBool>,
 ) -> Result<Stream, cpal::Error>
 where
     f32: FromSample<T>,
@@ -91,7 +106,13 @@ where
                 data.chunks(channels).map(|f| f.iter().map(|s| f32::from_sample(*s)).sum::<f32>() / channels as f32);
             samples.lock().unwrap().extend(mono);
         },
-        |e| eprintln!("micro : {e}"),
+        move |e| {
+            eprintln!("micro : {e}");
+            let harmless = [ErrorKind::DeviceChanged, ErrorKind::RealtimeDenied, ErrorKind::Xrun];
+            if !harmless.contains(&e.kind()) {
+                lost.store(true, Ordering::Relaxed);
+            }
+        },
         None,
     )
 }

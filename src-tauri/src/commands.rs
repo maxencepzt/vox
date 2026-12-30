@@ -143,9 +143,10 @@ pub fn toggle_dictation(dictation: State<Dictation>, model: Option<String>) {
     dictation.send(Order::Button { model });
 }
 
-#[tauri::command]
-pub fn copy_text(dictation: State<Dictation>, text: String) {
-    dictation.send(Order::Copy(text));
+/// Répond quand le texte est vraiment dans le presse-papiers.
+#[tauri::command(async)]
+pub fn copy_text(dictation: State<Dictation>, text: String) -> Answer<()> {
+    dictation.copy(text)
 }
 
 #[tauri::command]
