@@ -71,6 +71,11 @@ pub fn start(app: &AppHandle) -> rusqlite::Result<()> {
     Ok(())
 }
 
+/// Une transcription est en cours.
+pub fn busy(db: &Connection) -> rusqlite::Result<bool> {
+    db.query_row("SELECT EXISTS (SELECT 1 FROM files WHERE status = 'running')", [], |r| r.get(0))
+}
+
 pub fn add(app: &AppHandle, paths: Vec<PathBuf>) -> Result<(), String> {
     let model = state(app).settings().model.filter(|id| state(app).models.locate(id).is_some());
     let model = model.ok_or("Télécharge un modèle pour transcrire un fichier.")?;

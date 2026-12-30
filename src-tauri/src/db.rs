@@ -72,6 +72,9 @@ pub fn set<T: Serialize>(db: &Connection, key: &str, value: &T) -> rusqlite::Res
     Ok(())
 }
 
+/// Dans le journal réseau, à la place d'un nom de modèle.
+const UPDATE: &str = "update";
+
 #[derive(Serialize)]
 pub struct NetworkEntry {
     at: String,
@@ -83,6 +86,12 @@ pub fn log_connection(db: &Connection, host: &str, what: &str) -> rusqlite::Resu
     let at = chrono::Local::now().format("%FT%T").to_string();
     db.execute("INSERT INTO connections (at, host, what) VALUES (?1, ?2, ?3)", params![at, host, what])?;
     Ok(())
+}
+
+/// Une seule ligne pour toutes les recherches de mise à jour : elles rempliraient le journal.
+pub fn log_update(db: &Connection, host: &str) -> rusqlite::Result<()> {
+    db.execute("DELETE FROM connections WHERE what = ?1", [UPDATE])?;
+    log_connection(db, host, UPDATE)
 }
 
 pub fn connections(db: &Connection) -> rusqlite::Result<Vec<NetworkEntry>> {
@@ -101,6 +110,17 @@ mod tests {
         let path = dir.path().join("vox.db");
         set(&open(&path).unwrap(), "model", &"parakeet").unwrap();
         assert_eq!(get::<String>(&open(&path).unwrap(), "model").unwrap(), "parakeet");
+    }
+
+    #[test]
+    fn update_checks_share_one_line_of_the_journal() {
+        let dir = tempfile::tempdir().unwrap();
+        let db = open(&dir.path().join("vox.db")).unwrap();
+        log_connection(&db, "huggingface.co", "parakeet").unwrap();
+        log_update(&db, "github.com").unwrap();
+        log_update(&db, "github.com").unwrap();
+        let whats: Vec<_> = connections(&db).unwrap().into_iter().map(|c| c.what).collect();
+        assert_eq!(whats, [UPDATE, "parakeet"]);
     }
 
     #[test]

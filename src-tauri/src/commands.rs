@@ -13,6 +13,7 @@ use crate::{
     shortcut,
     state::{AppState, said, state},
     tray,
+    updates::{self, Updates},
 };
 use serde::Serialize;
 use std::{
@@ -193,6 +194,18 @@ pub fn ask_permission(permission: Permission) {
 pub fn open_screen(app: AppHandle, screen: String) {
     tray::show(&app);
     let _ = app.emit("open-screen", screen);
+}
+
+/// Numéro de la version qui attend d'être installée.
+#[tauri::command]
+pub fn update(updates: State<Updates>) -> Option<String> {
+    updates.version()
+}
+
+/// Relance Vox après l'installation : ne répond qu'en cas d'échec.
+#[tauri::command]
+pub async fn install_update(app: AppHandle) -> Answer<()> {
+    updates::install(app).await
 }
 
 #[tauri::command]

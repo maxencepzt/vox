@@ -20,10 +20,12 @@ mod state;
 mod target;
 mod text;
 mod tray;
+mod updates;
 
 use state::{AppState, state};
 use tauri::{Manager, RunEvent, WindowEvent};
 use tauri_plugin_dialog::DialogExt;
+use updates::Updates;
 
 pub fn run() {
     let builder = tauri::Builder::default();
@@ -33,15 +35,18 @@ pub fn run() {
     builder
         .plugin(tauri_plugin_dialog::init())
         .plugin(shortcut::plugin())
+        .plugin(tauri_plugin_updater::Builder::new().build())
         .setup(|app| {
             let dir = app.path().app_local_data_dir()?;
             app.manage(AppState::open(&dir)?);
+            app.manage(Updates::default());
             let keep = state(app).settings().keep_days;
             history::forget_old(&state(app).db(), keep)?;
             overlay::create(app.handle())?;
             dictation::start(app.handle());
             files::start(app.handle())?;
             tray::create(app.handle())?;
+            updates::start(app.handle());
             let wanted = state(app).settings().shortcut;
             if let Err(e) = shortcut::replace(app.handle(), &wanted) {
                 let message = format!("{e}\n\nChoisis-en un autre dans Réglages.");
@@ -84,6 +89,8 @@ pub fn run() {
             commands::permissions,
             commands::ask_permission,
             commands::open_screen,
+            commands::update,
+            commands::install_update,
         ])
         .build(tauri::generate_context!())
         .expect("impossible de lancer Vox")

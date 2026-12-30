@@ -31,6 +31,7 @@ symphonia = { version = "0.6.1", features = ["aac", "alac", "isomp4", "mp3"] }
 tauri = { version = "2.13", features = ["image-png", "macos-private-api", "tray-icon"] }
 tauri-plugin-dialog = "2.8.4"
 tauri-plugin-global-shortcut = "2.4.1"
+tauri-plugin-updater = "2"
 transcribe-rs = { version = "0.3.12", features = ["onnx", "whisper-cpp"] }
 ureq = "3.6.1"
 
