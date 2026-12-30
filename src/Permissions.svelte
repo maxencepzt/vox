@@ -69,7 +69,7 @@
   </ul>
   <p class="next" role="status">
     {#if asked === 'paste'}
-      Dans la fenêtre de macOS, clique sur « Ouvrir les réglages système », puis active Vox.
+      Dans la liste que macOS vient d'ouvrir, active l'interrupteur de Vox.
     {/if}
   </p>
   <div class="actions">

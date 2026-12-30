@@ -69,17 +69,24 @@ mod macos {
                 }
             }
             // Après un refus, macOS ne repose plus la question : il faut changer le réglage.
-            Permission::Microphone => {
-                run("/usr/bin/open", &["x-apple.systempreferences:com.apple.preference.security?Privacy_Microphone"]);
-            }
+            Permission::Microphone => open_settings("Privacy_Microphone"),
             Permission::Paste => {
                 if keyboard(false).is_err() {
                     // L'accord donné à une version précédente ne vaut plus, mais empêche macOS de reposer la question.
                     run("/usr/bin/tccutil", &["reset", "Accessibility", IDENTIFIER]);
+                    // Ajoute Vox à la liste. macOS a deux pages « Accessibilité » : on ouvre nous-mêmes la bonne.
                     let _ = keyboard(true);
+                    open_settings("Privacy_Accessibility");
                 }
             }
         }
+    }
+
+    fn open_settings(page: &str) {
+        run(
+            "/usr/bin/open",
+            &[&format!("x-apple.systempreferences:com.apple.settings.PrivacySecurity.extension?{page}")],
+        );
     }
 
     fn run(program: &str, args: &[&str]) {
