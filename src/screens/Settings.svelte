@@ -402,7 +402,8 @@
     height: 132px;
     border-radius: 14px;
     overflow: hidden;
-    background: var(--r1);
+    background: linear-gradient(180deg, #cfe3d8, #b4d3c3);
+    box-shadow: inset 0 1px 3px rgb(var(--shade) / 20%);
     cursor: pointer;
   }
   .displays input:checked + .preview {

@@ -183,10 +183,11 @@
 
 <style>
   .pill {
-    --card: #ffffff;
+    /* Presque opaque : la fenêtre est transparente et le navigateur ne peut pas flouter le bureau. */
+    --card: linear-gradient(180deg, rgb(255 255 255 / 98%), rgb(240 245 242 / 97%));
+    --lit: #ffffff;
     --text: #13211b;
-    --mute: #53625a;
-    --line: #d3dcd6;
+    --mute: #3f4e46;
     --data: #12734f;
     --bad: #c22a48;
     --soft: #e4eae6;
@@ -201,10 +202,10 @@
     white-space: nowrap;
   }
   .pill[data-theme='dark'] {
-    --card: #262a29;
+    --card: linear-gradient(180deg, rgb(52 61 57 / 98%), rgb(27 33 30 / 97%));
+    --lit: rgb(255 255 255 / 24%);
     --text: #f2f5f3;
-    --mute: #b1bbb6;
-    --line: #444b48;
+    --mute: #c3ccc8;
     --data: #5bd6a2;
     --bad: #ff8fa0;
     --soft: #3a413e;
@@ -225,13 +226,15 @@
     width: 380px;
     height: 96px;
     padding: 12px 16px 12px 14px;
-    border: 1px solid var(--line);
-    border-radius: 20px;
+    border-radius: 22px;
     background: var(--card);
     color: var(--text);
+    /* L'ombre tient dans les 26 px laissés sous l'affichage. */
     box-shadow:
-      0 14px 34px rgb(6 28 20 / 24%),
-      0 2px 6px rgb(6 28 20 / 12%);
+      inset 0 1px 0 var(--lit),
+      0 0 0 0.5px rgb(6 28 20 / 28%),
+      0 2px 5px rgb(6 28 20 / 18%),
+      0 12px 22px -8px rgb(4 26 18 / 50%);
   }
   .head {
     display: flex;
@@ -285,6 +288,9 @@
     box-sizing: border-box;
     width: 320px;
     border-radius: 0 0 18px 18px;
+    box-shadow:
+      inset 0 -1px 0 rgb(255 255 255 / 16%),
+      0 18px 40px -8px rgb(0 0 0 / 50%);
   }
   .notch.small {
     width: 180px;
@@ -333,9 +339,12 @@
     box-sizing: border-box;
     height: 48px;
     padding: 0 20px;
-    border: 1px solid #3b6656;
     border-radius: 24px;
-    box-shadow: 0 10px 26px rgb(6 28 20 / 24%);
+    background: linear-gradient(180deg, rgb(24 82 62 / 98%), rgb(9 40 29 / 98%));
+    box-shadow:
+      inset 0 1px 0 rgb(255 255 255 / 34%),
+      0 0 0 0.5px rgb(0 0 0 / 35%),
+      0 12px 22px -8px rgb(4 26 18 / 60%);
   }
   .capsule button {
     margin-right: -10px;
