@@ -51,7 +51,8 @@ objc2-av-foundation = { version = "0.3.2", default-features = false, features = 
 objc2-application-services = { version = "0.3.2", default-features = false, features = ["AXError", "AXUIElement", "HIServices", "libc"] }
 objc2-core-foundation = { version = "0.3.2", default-features = false, features = ["CFString"] }
 objc2-core-graphics = { version = "0.3.2", default-features = false, features = ["CGEventSource", "CGEventTypes"] }
-objc2-app-kit = { version = "0.3.2", features = ["NSPanel", "NSWindow", "NSResponder"] }
+objc2-app-kit = { version = "0.3.2", features = ["NSPanel", "NSPasteboard", "NSPasteboardItem", "NSWindow", "NSResponder"] }
+objc2-foundation = { version = "0.3.2", default-features = false, features = ["NSArray", "NSString"] }
 transcribe-rs = { version = "0.3.12", features = ["whisper-metal"] }
 
 [target.'cfg(not(target_os = "macos"))'.dependencies]

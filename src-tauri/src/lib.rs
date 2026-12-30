@@ -4,7 +4,6 @@ mod db;
 mod dictation;
 mod dictionary;
 mod engine;
-mod field;
 mod files;
 mod history;
 mod media;
@@ -13,6 +12,8 @@ mod models;
 mod modifiers;
 mod overlay;
 mod permissions;
+#[cfg(target_os = "macos")]
+mod promise;
 mod settings;
 mod shortcut;
 mod state;

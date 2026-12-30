@@ -1,6 +1,5 @@
 //! L'application qui recevra le texte : son nom, son icône, et le collage.
 
-use crate::field::{self, Field};
 use arboard::{Clipboard, ImageData};
 use base64::{Engine, prelude::BASE64_STANDARD};
 use enigo::{
@@ -8,7 +7,13 @@ use enigo::{
     Enigo, Key, Keyboard, Settings,
 };
 use serde::Serialize;
-use std::{mem::replace, path::Path, thread::sleep, time::Duration};
+use std::{
+    mem::replace,
+    path::Path,
+    thread::sleep,
+    time::{Duration, Instant},
+};
+use tauri::AppHandle;
 
 #[derive(Serialize, Clone)]
 pub struct ActiveApp {
@@ -74,32 +79,32 @@ impl Paster {
         self.clipboard.set_text(text).map_err(|e| e.to_string())
     }
 
-    /// Colle dans l'app au premier plan, puis remet le contenu précédent du presse-papiers (sauf sous Linux).
-    /// S'il n'est pas sûr d'être arrivé, le texte reste dans le presse-papiers.
-    pub fn paste(&mut self, text: &str) -> Result<Outcome, String> {
+    /// Colle tout de suite dans l'app au premier plan, puis remet le contenu précédent du presse-papiers.
+    /// Si l'app n'en a pas voulu, le texte reste dans le presse-papiers. `pasted` est appelé dès qu'elle l'a pris.
+    pub fn paste(&mut self, app: &AppHandle, text: &str, pasted: impl FnOnce()) -> Result<Outcome, String> {
         let Ok(mut keyboard) = keyboard(!replace(&mut self.asked, true)) else {
             return self.copy(text).map(|()| Outcome::Forbidden);
         };
-        let field = field::active();
-        if field == Field::Forbidden {
-            return self.copy(text).map(|()| Outcome::Forbidden);
-        }
-        if field == Field::Missing {
-            return self.copy(text).map(|()| Outcome::NoField);
-        }
         wait_for_release();
         let before = match self.clipboard.get_text() {
             Ok(text) => Before::Text(text),
             Err(_) => self.clipboard.get_image().map_or(Before::Other, Before::Image),
         };
-        self.copy(text)?;
+        let taken = self.offer(app, text)?;
         press_paste(&mut keyboard).map_err(|e| e.to_string())?;
-        // L'app lit le presse-papiers après la touche : trop tôt, elle collerait l'ancien contenu.
-        sleep(Duration::from_millis(400));
-        // Sans certitude, le texte dicté reste dans le presse-papiers. Sous Linux, un terminal ignore Ctrl V sans le dire.
-        if field == Field::Unknown || cfg!(target_os = "linux") {
+        let start = Instant::now();
+        if !taken() {
+            // Fournit le texte pour de bon : la promesse disparaîtrait avec Vox.
+            self.copy(text)?;
+            return Ok(if forbidden() { Outcome::Forbidden } else { Outcome::NoField });
+        }
+        pasted();
+        // Sous Linux, un terminal ignore Ctrl V sans le dire : le texte dicté reste dans le presse-papiers.
+        if cfg!(target_os = "linux") {
             return Ok(Outcome::Pasted);
         }
+        // Une app peut relire le presse-papiers : trop tôt, elle collerait l'ancien contenu.
+        sleep(RESTORE.saturating_sub(start.elapsed()));
         let _ = match before {
             Before::Text(text) => self.clipboard.set_text(text),
             Before::Image(image) => self.clipboard.set_image(image),
@@ -107,6 +112,65 @@ impl Paster {
         };
         Ok(Outcome::Pasted)
     }
+
+    /// Met le texte à disposition. La fonction rendue attend de savoir si une app l'a pris.
+    #[cfg(target_os = "macos")]
+    fn offer(&mut self, app: &AppHandle, text: &str) -> Result<impl FnOnce() -> bool + use<>, String> {
+        use std::sync::mpsc::channel;
+        let ((read, taken), (ready, offered)) = (channel(), channel());
+        let text = text.to_owned();
+        app.run_on_main_thread(move || {
+            let board = objc2_app_kit::NSPasteboard::generalPasteboard();
+            let _ = ready.send(crate::promise::offer(&board, text, read));
+        })
+        .map_err(|e| e.to_string())?;
+        if offered.recv_timeout(TAKEN) != Ok(true) {
+            return Err("presse-papiers indisponible".into());
+        }
+        Ok(move || taken.recv_timeout(TAKEN).is_ok())
+    }
+
+    // shortcut: seul macOS dit si une app a pris le texte, ailleurs on suppose que oui.
+    // À compléter avec le rendu différé du presse-papiers sous Windows.
+    #[cfg(not(target_os = "macos"))]
+    fn offer(&mut self, _: &AppHandle, text: &str) -> Result<impl FnOnce() -> bool + use<>, String> {
+        self.copy(text)?;
+        Ok(|| true)
+    }
+}
+
+/// Temps laissé à une app pour prendre le texte.
+#[cfg(target_os = "macos")]
+const TAKEN: Duration = Duration::from_millis(1000);
+/// Délai avant de remettre l'ancien contenu du presse-papiers.
+const RESTORE: Duration = Duration::from_millis(400);
+
+/// Depuis macOS 27.3, l'accès peut être limité à certaines apps. Celle au premier plan est-elle exclue ?
+#[cfg(target_os = "macos")]
+fn forbidden() -> bool {
+    use objc2_application_services::{AXError, AXUIElement};
+    use objc2_core_foundation::{CFString, CFType};
+    use std::ptr::{NonNull, null};
+
+    let Some(pid) = active_win_pos_rs::get_active_window().ok().and_then(|w| i32::try_from(w.process_id).ok()) else {
+        return false;
+    };
+    let mut role: *const CFType = null();
+    // SAFETY: `role` reste valide pendant l'appel. En cas de succès, l'objet rendu nous appartient.
+    unsafe {
+        let app = AXUIElement::new_application(pid);
+        app.set_messaging_timeout(0.5);
+        let error = app.copy_attribute_value(&CFString::from_static_str("AXRole"), NonNull::from(&mut role));
+        if let Some(role) = NonNull::new(role.cast_mut()) {
+            drop(objc2_core_foundation::CFRetained::from_raw(role));
+        }
+        error == AXError::APIDisabled
+    }
+}
+
+#[cfg(not(target_os = "macos"))]
+fn forbidden() -> bool {
+    false
 }
 
 /// Une touche du raccourci encore tenue changerait ⌘ V en un autre raccourci. Abandonne après une seconde.

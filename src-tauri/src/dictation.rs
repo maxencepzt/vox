@@ -238,7 +238,7 @@ fn finish(app: &AppHandle, session: Session, paster: &mut Option<Paster>) -> Res
     let words = text::count_words(&text);
     let outcome = if paste {
         // Un collage raté laisse quand même le texte dans le presse-papiers.
-        clipboard(paster).and_then(|p| p.paste(&text)).or_else(|e| {
+        clipboard(paster).and_then(|p| p.paste(app, &text, || overlay::show(app, View::Idle))).or_else(|e| {
             eprintln!("collage : {e}");
             copy(paster, &text).map(|()| Outcome::NoField)
         })
