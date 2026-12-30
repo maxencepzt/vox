@@ -147,5 +147,9 @@ export const api = {
     invoke<boolean>('export_file', { id, format, timestamps }),
   /** URL `data:` de l'icône. */
   appIcon: (app: string) => invoke<string | null>('app_icon', { app }),
+  /** Version qui attend d'être installée. */
+  update: () => invoke<string | null>('update'),
+  /** Relance Vox : ne répond qu'en cas d'échec. */
+  installUpdate: () => invoke<void>('install_update'),
   openScreen: (screen: string) => invoke<void>('open_screen', { screen }),
 }
