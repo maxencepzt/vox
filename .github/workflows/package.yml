@@ -36,6 +36,10 @@ jobs:
         with:
           workspaces: src-tauri
       - run: pnpm install --frozen-lockfile
+      # ort-sys y dépose DirectML.dll et suppose que ces dossiers existent.
+      - if: runner.os == 'Windows'
+        shell: bash
+        run: mkdir -p src-tauri/target/release/build/examples src-tauri/target/release/build/deps
       - run: pnpm tauri build --bundles ${{ matrix.bundles }}
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
