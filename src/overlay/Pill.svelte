@@ -23,9 +23,7 @@
     app?: { name: string; icon: string | null } | null
     elapsed: number
     text?: string
-    words?: number
     removed?: number
-    pasted?: boolean
     forbidden?: boolean
     message?: string
     hint?: string
@@ -43,9 +41,7 @@
     app,
     elapsed,
     text = '',
-    words = 0,
     removed = 0,
-    pasted = true,
     forbidden = false,
     message = '',
     hint = '',
@@ -60,17 +56,11 @@
 
   let name = $derived(app?.name ?? 'Vox')
   // Sans app connue, « Collé dans Vox » serait faux.
-  let destination = $derived(app ? `Collé dans ${app.name}` : 'Collé')
-  let count = $derived(plural(words, 'mot'))
   let label = $derived(
     {
       listening: '',
       transcribing: 'Transcription…',
-      done: pasted
-        ? `Collé, ${count}`
-        : forbidden
-          ? 'Copié, collage bloqué'
-          : 'Copié. Glisse-moi dans un champ',
+      done: forbidden ? 'Copié, collage bloqué' : 'Copié. Glisse-moi dans un champ',
       loop: plural(removed, 'répétition retirée', 'répétitions retirées'),
       error: message,
     }[state],
@@ -173,14 +163,8 @@
       </div>
       {#if state !== 'listening'}
         <div class="bottom">
-          {#if state === 'done' && pasted}
-            <span class="ellipsis">{destination}</span>
-            <span class="count">{count}</span>
-            {@render action()}
-          {:else}
-            <span class="ellipsis">{label}</span>
-            {@render action()}
-          {/if}
+          <span class="ellipsis">{label}</span>
+          {@render action()}
         </div>
       {/if}
     </div>
@@ -190,7 +174,7 @@
       {#if state === 'listening'}
         {@render clock()}
       {:else}
-        <span>{state === 'done' && pasted ? destination : label}</span>
+        <span>{label}</span>
         {@render action()}
       {/if}
     </div>
@@ -341,11 +325,6 @@
     height: 46px;
     padding: 0 12px 6px 16px;
   }
-  .count {
-    flex: none;
-    color: var(--mute);
-  }
-
   .capsule {
     --soft: #2a5a48;
     display: inline-flex;

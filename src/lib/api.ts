@@ -33,9 +33,7 @@ export interface DictationEvent {
   app?: { name: string; icon: string | null } | null
   text?: string
   raw?: string
-  words?: number
   removed?: number
-  pasted?: boolean
   forbidden?: boolean
   message?: string
   hint?: string

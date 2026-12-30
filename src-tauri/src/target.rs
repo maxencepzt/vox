@@ -59,8 +59,6 @@ pub struct Paster {
 #[derive(Clone, Copy, PartialEq)]
 pub enum Outcome {
     Pasted,
-    /// Collé, sans savoir si un champ l'a reçu.
-    Maybe,
     /// Seulement copié : aucun champ n'attendait de texte.
     NoField,
     /// Seulement copié : macOS n'a pas autorisé Vox.
@@ -98,11 +96,8 @@ impl Paster {
         press_paste(&mut keyboard).map_err(|e| e.to_string())?;
         // L'app lit le presse-papiers après la touche : trop tôt, elle collerait l'ancien contenu.
         sleep(Duration::from_millis(400));
-        // Sous Linux, un terminal ignore Ctrl V sans le dire : le texte dicté reste donc dans le presse-papiers.
-        if field == Field::Unknown {
-            return Ok(Outcome::Maybe);
-        }
-        if cfg!(target_os = "linux") {
+        // Sans certitude, le texte dicté reste dans le presse-papiers. Sous Linux, un terminal ignore Ctrl V sans le dire.
+        if field == Field::Unknown || cfg!(target_os = "linux") {
             return Ok(Outcome::Pasted);
         }
         let _ = match before {

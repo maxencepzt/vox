@@ -23,8 +23,6 @@ pub enum View {
     Done {
         app: Option<ActiveApp>,
         text: String,
-        words: usize,
-        pasted: bool,
         /// macOS n'a pas autorisé Vox à coller.
         forbidden: bool,
     },
@@ -32,9 +30,7 @@ pub enum View {
         app: Option<ActiveApp>,
         text: String,
         raw: String,
-        words: usize,
         removed: usize,
-        pasted: bool,
     },
     /// `screen` : l'écran de Vox qui permet de corriger le problème.
     Error {
