@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { readShortcut } from './shortcut'
+import { readModifiers, readShortcut } from './shortcut'
 
 const press = (code: string, keyCode: number, held: Partial<KeyboardEvent> = {}) => ({
   code,
@@ -32,6 +32,12 @@ test('hors macOS, le raccourci enregistre la lettre affichée', () => {
     shortcut: 'Alt+KeyA',
     shortcutLabel: 'Alt A',
   })
+})
+
+test('des touches seules font un raccourci à partir de deux', () => {
+  const three = press('MetaLeft', 91, { ctrlKey: true, altKey: true, metaKey: true })
+  expect(readModifiers(three)).toEqual({ shortcut: 'Control+Alt+Super', shortcutLabel: '⌃ ⌥ ⌘' })
+  expect(readModifiers(press('AltLeft', 18, { altKey: true }))).toBeUndefined()
 })
 
 test('une touche qui sert à écrire est refusée, une touche de fonction suffit', () => {

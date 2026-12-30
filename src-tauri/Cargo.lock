@@ -5665,6 +5665,7 @@ dependencies = [
  "file_icon_provider",
  "objc2",
  "objc2-app-kit",
+ "objc2-core-graphics",
  "png",
  "rubato",
  "rusqlite",

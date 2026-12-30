@@ -29,6 +29,9 @@ const LEVEL_EVERY: Duration = Duration::from_millis(60);
 pub enum Order {
     ShortcutPressed,
     ShortcutReleased,
+    /// Les touches servaient en fait au raccourci d'une autre app.
+    #[cfg_attr(not(target_os = "macos"), expect(dead_code))]
+    ShortcutCancelled,
     /// Bouton de l'app : essaie un modèle précis, ou celui des réglages.
     Button {
         model: Option<String>,
@@ -106,6 +109,14 @@ fn run(app: &AppHandle, orders: &Receiver<Order>) {
             Some(Order::ShortcutReleased) => {
                 (false, ending || session.as_ref().is_some_and(|s| s.paste) && release_ends(hold, pressed.elapsed()))
             }
+            Some(Order::ShortcutCancelled) => {
+                // L'appui qui vient de lancer la dictée ne lui était pas destiné. Une dictée déjà en cours continue.
+                if !ending && session.take().is_some() {
+                    hide_at = Some(Instant::now());
+                }
+                ending = false;
+                (false, false)
+            }
             Some(Order::Button { .. }) => (session.is_none(), session.is_some()),
             None => {
                 let over = |s: &Session| s.recording.is_lost() || s.recording.seconds() > LONGEST;
@@ -135,7 +146,7 @@ fn run(app: &AppHandle, orders: &Receiver<Order>) {
                 match order {
                     Order::Copy(text, answer) => drop(answer.send(copy(&mut paster, &text))),
                     Order::ShortcutPressed => held = hold,
-                    Order::ShortcutReleased => held = false,
+                    Order::ShortcutReleased | Order::ShortcutCancelled => held = false,
                     Order::Button { .. } => {}
                 }
             }
