@@ -20,6 +20,7 @@ use std::{
         Arc,
         atomic::{AtomicBool, Ordering},
     },
+    time::Duration,
 };
 use tauri::{AppHandle, Emitter, State};
 use tauri_plugin_dialog::DialogExt;
@@ -151,6 +152,12 @@ pub fn toggle_dictation(dictation: State<Dictation>, model: Option<String>) {
 #[tauri::command(async)]
 pub fn copy_text(dictation: State<Dictation>, text: String) -> Answer<()> {
     dictation.copy(text)
+}
+
+/// Cache l'affichage de dictée dans `seconds` secondes.
+#[tauri::command]
+pub fn hide_overlay(dictation: State<Dictation>, seconds: u64) {
+    dictation.send(Order::Hide(Duration::from_secs(seconds)));
 }
 
 #[tauri::command]

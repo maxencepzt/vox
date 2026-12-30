@@ -25,6 +25,8 @@ pub enum View {
         text: String,
         words: usize,
         pasted: bool,
+        /// macOS n'a pas autorisé Vox à coller.
+        forbidden: bool,
     },
     Loop {
         app: Option<ActiveApp>,
@@ -64,6 +66,9 @@ pub fn create(app: &AppHandle) -> tauri::Result<()> {
         .skip_taskbar(true)
         .focusable(false)
         .focused(false)
+        // Le texte se glisse hors de la fenêtre, sans devoir cliquer une première fois pour l'activer.
+        .accept_first_mouse(true)
+        .disable_drag_drop_handler()
         .visible(false)
         .build()?;
     #[cfg(target_os = "macos")]
@@ -103,7 +108,7 @@ pub fn show(app: &AppHandle, view: View) {
     let display = state(app).settings().display;
     let _ = app.emit("dictation", Payload { view: view.clone(), display });
     let Some(window) = app.get_webview_window(LABEL) else { return };
-    let clickable = matches!(view, View::Loop { .. } | View::Error { .. });
+    let clickable = matches!(view, View::Done { .. } | View::Loop { .. } | View::Error { .. });
     let idle = matches!(view, View::Idle);
     let _ = match view {
         View::Idle => window.hide(),
@@ -111,7 +116,7 @@ pub fn show(app: &AppHandle, view: View) {
         View::Listening { .. } | View::Error { .. } => place(&window, display).and_then(|()| window.show()),
         _ => window.show(),
     };
-    // Les clics traversent la fenêtre, sauf quand elle montre un bouton.
+    // Les clics traversent la fenêtre, sauf quand elle montre un bouton ou un texte à glisser.
     // Après l'affichage : sous Linux, une fenêtre jamais montrée n'existe pas encore et l'appel fait planter l'app.
     if !idle {
         let _ = window.set_ignore_cursor_events(!clickable);

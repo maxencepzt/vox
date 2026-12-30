@@ -1,5 +1,6 @@
 //! L'application qui recevra le texte : son nom, son icône, et le collage.
 
+use crate::field::{self, Field};
 use arboard::{Clipboard, ImageData};
 use base64::{Engine, prelude::BASE64_STANDARD};
 use enigo::{
@@ -7,7 +8,7 @@ use enigo::{
     Enigo, Key, Keyboard, Settings,
 };
 use serde::Serialize;
-use std::{path::Path, thread::sleep, time::Duration};
+use std::{mem::replace, path::Path, thread::sleep, time::Duration};
 
 #[derive(Serialize, Clone)]
 pub struct ActiveApp {
@@ -54,11 +55,25 @@ enum Before {
 pub struct Paster {
     // Gardé ouvert : sous Linux, le texte copié disparaît avec celui qui l'a copié.
     clipboard: Clipboard,
+    /// macOS n'ouvre sa demande d'autorisation qu'une fois par lancement.
+    asked: bool,
+}
+
+/// Ce qu'est devenu le texte dicté.
+#[derive(Clone, Copy, PartialEq)]
+pub enum Outcome {
+    Pasted,
+    /// Collé, sans savoir si un champ l'a reçu.
+    Maybe,
+    /// Seulement copié : aucun champ n'attendait de texte.
+    NoField,
+    /// Seulement copié : macOS n'a pas autorisé Vox.
+    Forbidden,
 }
 
 impl Paster {
     pub fn new() -> Result<Self, String> {
-        Ok(Self { clipboard: Clipboard::new().map_err(|e| e.to_string())? })
+        Ok(Self { clipboard: Clipboard::new().map_err(|e| e.to_string())?, asked: false })
     }
 
     pub fn copy(&mut self, text: &str) -> Result<(), String> {
@@ -66,26 +81,48 @@ impl Paster {
     }
 
     /// Colle dans l'app au premier plan, puis remet le contenu précédent du presse-papiers (sauf sous Linux).
-    /// En cas d'échec, le texte reste dans le presse-papiers.
-    pub fn paste(&mut self, text: &str) -> Result<(), String> {
+    /// S'il n'est pas sûr d'être arrivé, le texte reste dans le presse-papiers.
+    pub fn paste(&mut self, text: &str) -> Result<Outcome, String> {
+        let Ok(mut keyboard) = keyboard(!replace(&mut self.asked, true)) else {
+            return self.copy(text).map(|()| Outcome::Forbidden);
+        };
+        let field = field::active();
+        if field == Field::Missing {
+            return self.copy(text).map(|()| Outcome::NoField);
+        }
+        wait_for_release();
         let before = match self.clipboard.get_text() {
             Ok(text) => Before::Text(text),
             Err(_) => self.clipboard.get_image().map_or(Before::Other, Before::Image),
         };
         self.copy(text)?;
-        press_paste(&mut keyboard(false)?).map_err(|e| e.to_string())?;
+        press_paste(&mut keyboard).map_err(|e| e.to_string())?;
         // L'app lit le presse-papiers après la touche : trop tôt, elle collerait l'ancien contenu.
         sleep(Duration::from_millis(400));
         // Sous Linux, un terminal ignore Ctrl V sans le dire : le texte dicté reste donc dans le presse-papiers.
+        if field == Field::Unknown {
+            return Ok(Outcome::Maybe);
+        }
         if cfg!(target_os = "linux") {
-            return Ok(());
+            return Ok(Outcome::Pasted);
         }
         let _ = match before {
             Before::Text(text) => self.clipboard.set_text(text),
             Before::Image(image) => self.clipboard.set_image(image),
             Before::Other => Ok(()),
         };
-        Ok(())
+        Ok(Outcome::Pasted)
+    }
+}
+
+/// Une touche du raccourci encore tenue changerait ⌘ V en un autre raccourci. Abandonne après une seconde.
+fn wait_for_release() {
+    #[cfg(target_os = "macos")]
+    for _ in 0..50 {
+        if crate::modifiers::held() == 0 {
+            break;
+        }
+        sleep(Duration::from_millis(20));
     }
 }
 

@@ -8,7 +8,7 @@ use crate::{
     overlay::{self, View},
     settings::Settings,
     state::{said, state},
-    target::{ActiveApp, Paster, active_app},
+    target::{ActiveApp, Outcome, Paster, active_app},
     text,
 };
 use std::{
@@ -37,6 +37,7 @@ pub enum Order {
         model: Option<String>,
     },
     Copy(String, Sender<Result<(), String>>),
+    Hide(Duration),
 }
 
 pub struct Dictation(Sender<Order>);
@@ -101,6 +102,10 @@ fn run(app: &AppHandle, orders: &Receiver<Order>) {
                 let _ = answer.send(copy(&mut paster, text));
                 (false, false)
             }
+            Some(Order::Hide(after)) => {
+                hide_at = Some(Instant::now() + *after);
+                (false, false)
+            }
             Some(Order::ShortcutPressed) => {
                 pressed = Instant::now();
                 ending = session.is_some();
@@ -147,7 +152,7 @@ fn run(app: &AppHandle, orders: &Receiver<Order>) {
                     Order::Copy(text, answer) => drop(answer.send(copy(&mut paster, &text))),
                     Order::ShortcutPressed => held = hold,
                     Order::ShortcutReleased | Order::ShortcutCancelled => held = false,
-                    Order::Button { .. } => {}
+                    Order::Button { .. } | Order::Hide(_) => {}
                 }
             }
             next = held.then_some(Order::ShortcutPressed);
@@ -231,9 +236,15 @@ fn finish(app: &AppHandle, session: Session, paster: &mut Option<Paster>) -> Res
         return Err(Failure { message: "Rien entendu", hint, screen: "settings" });
     }
     let words = text::count_words(&text);
-    let pasted =
-        paste && clipboard(paster).and_then(|p| p.paste(&text)).map_err(|e| eprintln!("collage : {e}")).is_ok();
-    let copied = if pasted { Ok(()) } else { copy(paster, &text) };
+    let outcome = if paste {
+        // Un collage raté laisse quand même le texte dans le presse-papiers.
+        clipboard(paster).and_then(|p| p.paste(&text)).or_else(|e| {
+            eprintln!("collage : {e}");
+            copy(paster, &text).map(|()| Outcome::NoField)
+        })
+    } else {
+        copy(paster, &text).map(|()| Outcome::NoField)
+    };
     let phrase = Phrase {
         id: 0,
         at: String::new(),
@@ -250,15 +261,23 @@ fn finish(app: &AppHandle, session: Session, paster: &mut Option<Paster>) -> Res
         Ok(()) => drop(app.emit("phrases", ())),
         Err(e) => eprintln!("historique : {e}"),
     }
-    copied.map_err(|hint| Failure { message: "Texte non copié", hint, screen: "history" })?;
+    let outcome = outcome.map_err(|hint| Failure { message: "Texte non copié", hint, screen: "history" })?;
+    let pasted = matches!(outcome, Outcome::Pasted | Outcome::Maybe);
     if lost {
         let hint = format!("Le début de ta dictée est {}.", if pasted { "collé" } else { "copié" });
         return Err(Failure { message: "Micro débranché", hint, screen: "settings" });
     }
-    let (view, visible) = if removed > 0 {
-        (View::Loop { app: target, text, raw, words, removed, pasted }, 6)
+    let visible = match outcome {
+        Outcome::Pasted if removed > 0 => 6,
+        // Le texte est à sa place : rien à montrer.
+        Outcome::Pasted => return Ok(Instant::now()),
+        Outcome::Maybe => 5,
+        Outcome::NoField | Outcome::Forbidden => 30,
+    };
+    let view = if removed > 0 {
+        View::Loop { app: target, text, raw, words, removed, pasted }
     } else {
-        (View::Done { app: target, text, words, pasted }, if pasted { 2 } else { 4 })
+        View::Done { app: target, text, words, pasted, forbidden: outcome == Outcome::Forbidden }
     };
     overlay::show(app, view);
     Ok(Instant::now() + Duration::from_secs(visible))

@@ -64,7 +64,7 @@ fn run(app: &AppHandle) {
 }
 
 /// Les touches ⌃ ⌥ ⇧ ⌘ enfoncées en ce moment.
-fn held() -> u64 {
+pub fn held() -> u64 {
     let all =
         CGEventFlags::MaskControl | CGEventFlags::MaskAlternate | CGEventFlags::MaskShift | CGEventFlags::MaskCommand;
     (CGEventSource::flags_state(CGEventSourceStateID::CombinedSessionState) & all).0

@@ -4,6 +4,7 @@ mod db;
 mod dictation;
 mod dictionary;
 mod engine;
+mod field;
 mod files;
 mod history;
 mod media;
@@ -75,6 +76,7 @@ pub fn run() {
             commands::delete_file,
             commands::export_file,
             commands::copy_text,
+            commands::hide_overlay,
             commands::microphones,
             commands::pause_shortcut,
             commands::can_paste,
