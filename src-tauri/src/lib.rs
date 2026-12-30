@@ -17,10 +17,14 @@ mod text;
 mod tray;
 
 use state::{AppState, state};
-use tauri::Manager;
+use tauri::{Manager, RunEvent, WindowEvent};
 
 pub fn run() {
-    tauri::Builder::default()
+    let builder = tauri::Builder::default();
+    // Relancer Vox montre la fenêtre déjà ouverte. macOS le fait tout seul.
+    #[cfg(not(target_os = "macos"))]
+    let builder = builder.plugin(tauri_plugin_single_instance::init(|app, _, _| tray::show(app)));
+    builder
         .plugin(tauri_plugin_dialog::init())
         .plugin(shortcut::plugin())
         .setup(|app| {
@@ -37,6 +41,13 @@ pub fn run() {
                 eprintln!("{e}");
             }
             Ok(())
+        })
+        // Fermer la fenêtre laisse Vox écouter le raccourci. On quitte depuis le menu de l'icône.
+        .on_window_event(|window, event| {
+            if let WindowEvent::CloseRequested { api, .. } = event {
+                api.prevent_close();
+                let _ = window.hide();
+            }
         })
         .invoke_handler(tauri::generate_handler![
             commands::settings,
@@ -65,6 +76,14 @@ pub fn run() {
             commands::can_paste,
             commands::open_screen,
         ])
-        .run(tauri::generate_context!())
-        .expect("impossible de lancer Vox");
+        .build(tauri::generate_context!())
+        .expect("impossible de lancer Vox")
+        .run(|app, event| {
+            #[cfg(target_os = "macos")]
+            if let RunEvent::Reopen { .. } = event {
+                tray::show(app);
+            }
+            #[cfg(not(target_os = "macos"))]
+            let _: (_, RunEvent) = (app, event);
+        });
 }
