@@ -24,7 +24,7 @@ interface Replacement {
   to: string
 }
 
-export type Display = 'panel' | 'notch' | 'capsule'
+export type Display = 'panel' | 'notch' | 'island' | 'capsule'
 
 /** Miroir de `View` dans `src-tauri/src/overlay.rs`. */
 export interface DictationEvent {
