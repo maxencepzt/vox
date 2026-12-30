@@ -18,6 +18,7 @@ mod tray;
 
 use state::{AppState, state};
 use tauri::{Manager, RunEvent, WindowEvent};
+use tauri_plugin_dialog::DialogExt;
 
 pub fn run() {
     let builder = tauri::Builder::default();
@@ -38,7 +39,8 @@ pub fn run() {
             tray::create(app.handle())?;
             let wanted = state(app).settings().shortcut;
             if let Err(e) = shortcut::replace(app.handle(), &wanted) {
-                eprintln!("{e}");
+                let message = format!("{e}\n\nChoisis-en un autre dans Réglages.");
+                app.dialog().message(message).title("Vox").show(|_| {});
             }
             Ok(())
         })
