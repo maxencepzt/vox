@@ -1,0 +1,43 @@
+# La dictée
+
+Tout passe par un seul fil, dans `dictation.rs`, qui possède le micro et le presse-papiers. Les autres parties de l'app ne lui parlent qu'avec des ordres (`Order`) : appui, relâchement, bouton, copie, fermeture de la fenêtre. Deux dictées ne peuvent donc pas se chevaucher.
+
+## Le raccourci
+
+- `shortcut.rs` enregistre un raccourci classique, comme ⌥ Espace.
+- `modifiers.rs` (macOS) gère un raccourci fait seulement de ⌃ ⌥ ⇧ ⌘, que le système refuse d'enregistrer. Il relit l'état du clavier 40 fois par seconde. Si une autre touche arrive dans la première seconde, c'était le raccourci d'une autre app : la dictée est annulée.
+
+Deux gestes marchent sans rien régler :
+
+| Geste                        | Résultat                                            |
+| ---------------------------- | --------------------------------------------------- |
+| Appui court (moins de 0,4 s) | L'écoute reste ouverte, un deuxième appui la finit. |
+| Appui long                   | Relâcher finit la dictée.                           |
+
+Le réglage « Basculer » coupe le deuxième geste.
+
+## Du micro au texte
+
+1. **Enregistrement (`audio.rs`)** : le son est ramené en mono, puis à 16 kHz, le format des modèles. Il reste en mémoire et n'est jamais écrit sur le disque. Une dictée s'arrête seule après 15 minutes.
+2. **Chargement** : le modèle se charge pendant que l'utilisateur parle. Un seul reste en mémoire (`engine.rs`), car deux gros modèles ne tiennent pas partout.
+3. **Transcription** : un long enregistrement est coupé aux silences, en morceaux de 28 secondes au plus. Au-delà, les modèles perdent le fil.
+4. **Répétitions (`text.rs`)** : un modèle peut boucler et écrire vingt fois la même phrase. Une suite de mots est vue comme une boucle à partir de 6 répétitions pour un mot, 4 pour deux mots, 3 au-delà. « Très très très bien » n'est donc pas touché. Le texte brut reste consultable dans l'historique.
+5. **Dictionnaire (`dictionary.rs`)** : d'abord les mots à bien écrire, avec une tolérance (« spoken lit » devient « Spokenly »), puis les remplacements exacts. Un mot de moins de 6 lettres doit tomber juste, sinon il ressemblerait à trop d'autres.
+6. **Arrivée** : le texte est collé (voir [collage.md](collage.md)), puis enregistré.
+
+Une dictée de moins de 0,3 seconde est ignorée : c'est un geste involontaire.
+
+## La petite fenêtre
+
+`overlay.rs` gère la fenêtre, `src/overlay/` son contenu. Elle existe dès le lancement et reste cachée entre deux dictées, pour apparaître tout de suite.
+
+- Elle ne prend jamais le clavier, sinon le texte se collerait dans Vox.
+- Sur macOS, elle devient un panneau (`NSPanel`), seul moyen de passer au-dessus d'une app en plein écran.
+- Les clics la traversent, sauf quand elle montre un bouton ou un texte à glisser.
+- Rust envoie l'événement `dictation` avec l'état (`listening`, `transcribing`, `done`, `loop`, `error`) et la forme choisie : panneau, encoche ou capsule. `level` donne le volume, environ 16 fois par seconde.
+
+Quand le texte est collé, elle se ferme aussitôt. Sans champ où coller, elle reste et le texte se glisse à la souris.
+
+## Quand ça échoue
+
+Chaque échec montre un message, une piste et un bouton vers l'écran utile : aucun modèle, micro coupé ou débranché, rien entendu, transcription impossible. Si le micro se débranche en route, ce qui a été dit avant est quand même transcrit.
