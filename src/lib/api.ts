@@ -36,6 +36,7 @@ export interface DictationEvent {
   words?: number
   removed?: number
   pasted?: boolean
+  forbidden?: boolean
   message?: string
   hint?: string
   screen?: string
@@ -118,6 +119,7 @@ export const api = {
   /** Démarre une dictée ou arrête celle en cours. `model` : pour essayer un autre modèle que le tien. */
   toggleDictation: (model?: string) => invoke<void>('toggle_dictation', { model }),
   copyText: (text: string) => invoke<void>('copy_text', { text }),
+  hideOverlay: (seconds: number) => invoke<void>('hide_overlay', { seconds }),
   microphones: () => invoke<Microphone[]>('microphones'),
   pauseShortcut: (paused: boolean) => invoke<void>('pause_shortcut', { paused }),
   canPaste: (ask: boolean) => invoke<boolean>('can_paste', { ask }),
