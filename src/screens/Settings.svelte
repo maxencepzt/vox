@@ -122,8 +122,8 @@
         Déclenchement
         <span class="hint">
           {settings.current.hold
-            ? 'Garde le raccourci enfoncé, relâche pour coller.'
-            : 'Un appui pour démarrer, un autre pour coller.'}
+            ? 'Appuie une fois et parle, un autre appui colle. Ou garde enfoncé et relâche pour coller.'
+            : 'Un appui pour démarrer, un autre pour coller, même si tu gardes enfoncé.'}
         </span>
       </span>
       <div class="segments" role="group" aria-label="Déclenchement">
@@ -131,7 +131,7 @@
           aria-pressed={settings.current.hold}
           onclick={() => settings.change({ hold: true })}
         >
-          Maintenir
+          Automatique
         </button>
         <button
           aria-pressed={!settings.current.hold}
