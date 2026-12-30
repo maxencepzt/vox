@@ -166,8 +166,9 @@ fn finish(app: &AppHandle, session: Session, paster: Option<&mut Paster>) -> Res
     }
     let engine = |hint: String| Failure { message: "Transcription impossible", hint, screen: "models" };
     load(app, &model).map_err(engine)?;
-    let text =
+    let raw =
         state(app).engine().transcribe(&samples, settings.language.as_deref()).map_err(|e| engine(e.to_string()))?;
+    let (text, removed) = if settings.collapse_loops { text::collapse_loops(&raw) } else { (raw.clone(), 0) };
     if text.is_empty() {
         let hint = "Parle un peu plus près du micro.".into();
         return Err(Failure { message: "Rien entendu", hint, screen: "settings" });
@@ -180,7 +181,11 @@ fn finish(app: &AppHandle, session: Session, paster: Option<&mut Paster>) -> Res
             let _ = paster.copy(&text);
         }
     }
-    let seconds = if pasted { 2 } else { 4 };
-    overlay::show(app, View::Done { app: target, text, words, pasted });
+    let (view, seconds) = if removed > 0 {
+        (View::Loop { app: target, text, raw, words, removed, pasted }, 6)
+    } else {
+        (View::Done { app: target, text, words, pasted }, if pasted { 2 } else { 4 })
+    };
+    overlay::show(app, view);
     Ok(Instant::now() + Duration::from_secs(seconds))
 }

@@ -20,6 +20,7 @@ pub struct Settings {
     pub microphone: Option<String>,
     /// Vide : le modèle devine la langue.
     pub language: Option<String>,
+    pub collapse_loops: bool,
 }
 
 impl Default for Settings {
@@ -37,6 +38,7 @@ impl Default for Settings {
             hold: true,
             microphone: None,
             language: Some("fr".into()),
+            collapse_loops: true,
         }
     }
 }

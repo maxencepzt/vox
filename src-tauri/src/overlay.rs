@@ -20,6 +20,14 @@ pub enum View {
         words: usize,
         pasted: bool,
     },
+    Loop {
+        app: Option<ActiveApp>,
+        text: String,
+        raw: String,
+        words: usize,
+        removed: usize,
+        pasted: bool,
+    },
     /// `screen` : l'écran de Vox qui permet de corriger le problème.
     Error {
         app: Option<ActiveApp>,
