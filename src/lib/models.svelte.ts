@@ -22,7 +22,7 @@ interface CatalogModel {
 
 const whisper = { logo: openai, maker: 'OpenAI', languages: '99 langues' }
 
-/** Les identifiants et les tailles viennent de `src-tauri/src/models.rs`. */
+/** Les identifiants, les noms et les tailles viennent de `src-tauri/src/models.rs`. */
 const CATALOG: CatalogModel[] = [
   {
     id: 'parakeet-v3',

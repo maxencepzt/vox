@@ -11,7 +11,7 @@ use crate::{
     settings::{self, Settings},
     shortcut,
     state::{AppState, said, state},
-    target,
+    target, tray,
 };
 use serde::Serialize;
 use std::{
@@ -21,7 +21,7 @@ use std::{
         atomic::{AtomicBool, Ordering},
     },
 };
-use tauri::{AppHandle, Emitter, Manager, State};
+use tauri::{AppHandle, Emitter, State};
 use tauri_plugin_dialog::DialogExt;
 
 type Answer<T> = Result<T, String>;
@@ -94,7 +94,10 @@ pub async fn download_model(app: AppHandle, id: String) -> Answer<bool> {
         });
         state.downloads.lock().unwrap().remove(&id);
         match result {
-            Ok(()) => Ok(true),
+            Ok(()) => {
+                tray::refresh(&app);
+                Ok(true)
+            }
             Err(DownloadError::Cancelled) => {
                 state.models.discard_partial(entry);
                 Ok(false)
@@ -114,10 +117,12 @@ pub fn cancel_download(state: State<AppState>, id: String) {
 }
 
 #[tauri::command]
-pub async fn delete_model(state: State<'_, AppState>, id: String) -> Answer<()> {
+pub async fn delete_model(app: AppHandle, state: State<'_, AppState>, id: String) -> Answer<()> {
     // Windows refuse d'effacer un fichier encore ouvert.
     state.engine().unload(&id);
-    state.models.remove(&id).map_err(said("Suppression impossible"))
+    state.models.remove(&id).map_err(said("Suppression impossible"))?;
+    tray::refresh(&app);
+    Ok(())
 }
 
 /// Ouvre le sélecteur de fichiers. Répond l'identifiant du modèle, ou rien si l'utilisateur renonce.
@@ -127,7 +132,9 @@ pub async fn import_model(app: AppHandle) -> Answer<Option<String>> {
         return Ok(None);
     };
     let path = file.into_path().map_err(said("Fichier illisible"))?;
-    state(&app).models.import(&path).map(Some)
+    let id = state(&app).models.import(&path)?;
+    tray::refresh(&app);
+    Ok(Some(id))
 }
 
 /// Démarre une dictée, ou arrête celle en cours.
@@ -166,10 +173,8 @@ pub fn can_paste(ask: bool) -> bool {
 /// Ouvre la fenêtre principale sur un écran donné, depuis l'affichage de dictée.
 #[tauri::command]
 pub fn open_screen(app: AppHandle, screen: String) {
-    if let Some(window) = app.get_webview_window("main") {
-        let _ = window.show().and_then(|()| window.unminimize()).and_then(|()| window.set_focus());
-        let _ = window.emit("open-screen", screen);
-    }
+    tray::show(&app);
+    let _ = app.emit("open-screen", screen);
 }
 
 #[tauri::command]
