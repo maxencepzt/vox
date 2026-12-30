@@ -8,10 +8,11 @@ use crate::{
     history::{self, Phrase, PhraseQuery, Phrases, Stats},
     media,
     models::{DownloadError, HOST, Installed, Store},
+    permissions::{self, Permission, Permissions},
     settings::{self, Settings},
     shortcut,
     state::{AppState, said, state},
-    target, tray,
+    tray,
 };
 use serde::Serialize;
 use std::{
@@ -176,10 +177,15 @@ pub fn pause_shortcut(app: AppHandle, state: State<AppState>, paused: bool) -> A
     }
 }
 
-/// Vox a-t-il le droit d'écrire dans les autres apps ? `ask` ouvre la demande de macOS.
-#[tauri::command]
-pub fn can_paste(ask: bool) -> bool {
-    target::can_paste(ask)
+#[tauri::command(async)]
+pub fn permissions() -> Permissions {
+    permissions::granted()
+}
+
+/// Ouvre la demande de macOS. La réponse se lit ensuite avec `permissions`.
+#[tauri::command(async)]
+pub fn ask_permission(permission: Permission) {
+    permissions::ask(permission);
 }
 
 /// Ouvre la fenêtre principale sur un écran donné, depuis l'affichage de dictée.

@@ -10,6 +10,7 @@
   import { settings } from './lib/settings.svelte'
   import { theme } from './lib/theme.svelte'
   import { toast } from './lib/toast.svelte'
+  import Permissions from './Permissions.svelte'
   import Dictionary from './screens/Dictionary.svelte'
   import Files from './screens/Files.svelte'
   import History from './screens/History.svelte'
@@ -102,6 +103,8 @@
       {/if}
     </main>
   {/key}
+
+  {#if isMac}<Permissions />{/if}
 
   <div class="toast" role="status">
     {#if toast.message}

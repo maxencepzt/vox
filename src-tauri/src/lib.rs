@@ -12,6 +12,7 @@ mod models;
 #[cfg(target_os = "macos")]
 mod modifiers;
 mod overlay;
+mod permissions;
 mod settings;
 mod shortcut;
 mod state;
@@ -79,7 +80,8 @@ pub fn run() {
             commands::hide_overlay,
             commands::microphones,
             commands::pause_shortcut,
-            commands::can_paste,
+            commands::permissions,
+            commands::ask_permission,
             commands::open_screen,
         ])
         .build(tauri::generate_context!())

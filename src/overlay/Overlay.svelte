@@ -57,7 +57,7 @@
         level={levels}
         oncopyraw={view.state === 'loop' ? () => api.copyText(view.raw!) : undefined}
         onsettings={view.state === 'error' ? () => api.openScreen(view.screen!) : undefined}
-        onallow={() => api.canPaste(true)}
+        onallow={() => api.askPermission('paste')}
         onclose={movable || view.state === 'error' ? () => api.hideOverlay(0) : undefined}
       />
     </div>
