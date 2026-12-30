@@ -416,7 +416,7 @@
     white-space: nowrap;
   }
   .day {
-    height: 16px;
+    aspect-ratio: 1;
     border-radius: 4px;
   }
   /* Plus la journée est chargée, plus sa case ressort. */
