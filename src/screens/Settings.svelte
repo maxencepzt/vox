@@ -367,24 +367,6 @@
   .speed {
     width: 84px;
   }
-  .segments {
-    display: flex;
-    gap: 2px;
-    padding: 3px;
-    border-radius: 10px;
-    background: var(--side);
-  }
-  .segments button {
-    height: 30px;
-    padding: 0 13px;
-    border-radius: 7px;
-    color: var(--mute);
-  }
-  .segments [aria-pressed='true'] {
-    background: var(--card);
-    color: var(--text);
-    font-weight: 600;
-  }
   fieldset {
     margin: 0;
     padding: 14px 0 18px;

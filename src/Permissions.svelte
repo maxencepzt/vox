@@ -85,9 +85,12 @@
   dialog {
     width: 460px;
     padding: 26px 28px 22px;
-    border: 1px solid var(--line);
+    border: 0;
     border-radius: 18px;
     background: var(--card);
+    box-shadow:
+      inset 0 1px 0 var(--lit),
+      var(--shadow);
     color: var(--text);
   }
   dialog::backdrop {

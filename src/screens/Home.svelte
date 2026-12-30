@@ -83,7 +83,7 @@
   <header>
     <h1>Accueil</h1>
     {#if stats}
-      <div class="periods" role="group" aria-label="Période">
+      <div class="segments" role="group" aria-label="Période">
         {#each PERIODS as { value, label } (value)}
           <button
             aria-pressed={period === value}
@@ -328,25 +328,6 @@
     justify-content: space-between;
     gap: 12px;
     margin-bottom: 14px;
-  }
-  .periods {
-    display: flex;
-    gap: 2px;
-    padding: 3px;
-    border-radius: 10px;
-    background: var(--side);
-  }
-  .periods button {
-    height: 30px;
-    padding: 0 13px;
-    border-radius: 7px;
-    color: var(--mute);
-    white-space: nowrap;
-  }
-  .periods [aria-pressed='true'] {
-    background: var(--card);
-    color: var(--text);
-    font-weight: 600;
   }
   .grid {
     display: grid;
