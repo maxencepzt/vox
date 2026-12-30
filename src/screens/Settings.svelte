@@ -208,6 +208,25 @@
         onclick={() => settings.change({ collapseLoops: !settings.current.collapseLoops })}
       ></button>
     </div>
+    <div class="row">
+      <label for="typing">
+        Ta vitesse au clavier
+        <span class="hint">En mots par minute, pour calculer le temps gagné.</span>
+      </label>
+      <input
+        id="typing"
+        class="field speed"
+        type="number"
+        min="10"
+        max="150"
+        required
+        value={settings.current.typingSpeed}
+        onchange={({ currentTarget: input }) => {
+          if (input.reportValidity())
+            void settings.change({ typingSpeed: Math.round(input.valueAsNumber) })
+        }}
+      />
+    </div>
   </section>
 
   <h2>Confidentialité</h2>
@@ -326,6 +345,9 @@
   .hint {
     display: block;
     color: var(--mute);
+  }
+  .speed {
+    width: 84px;
   }
   .segments {
     display: flex;

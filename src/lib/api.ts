@@ -14,6 +14,8 @@ export interface Settings {
   /** 0 : ne rien garder. Vide : tout garder. */
   keepDays: number | null
   words: string[]
+  /** Mots par minute au clavier. */
+  typingSpeed: number
   replacements: Replacement[]
 }
 
@@ -57,11 +59,17 @@ export interface Connection {
   what: string
 }
 
-interface DictationStat {
+export interface DictationStat {
   at: string
   app: string | null
   words: number
   seconds: number
+}
+
+export interface FillerCount {
+  day: string
+  word: string
+  count: number
 }
 
 export interface Phrase {
@@ -103,7 +111,7 @@ export const api = {
   pauseShortcut: (paused: boolean) => invoke<void>('pause_shortcut', { paused }),
   canPaste: (ask: boolean) => invoke<boolean>('can_paste', { ask }),
   /** Des plus anciennes aux plus récentes. */
-  stats: () => invoke<{ dictations: DictationStat[] }>('stats'),
+  stats: () => invoke<{ dictations: DictationStat[]; fillers: FillerCount[] }>('stats'),
   /** Des plus récentes aux plus anciennes. */
   phrases: (query: PhraseQuery) =>
     invoke<{ phrases: Phrase[]; total: number }>('phrases', { query }),

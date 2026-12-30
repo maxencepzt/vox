@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { formatClock, formatMoment, formatSize, plural } from './format'
+import { formatClock, formatDuration, formatMoment, formatSize, plural } from './format'
 
 test('les tailles passent en Go à partir de 1000 Mo', () => {
   expect(formatSize(77_691_713)).toBe('78 Mo')
@@ -22,4 +22,9 @@ test('le chrono garde deux chiffres pour les secondes', () => {
   expect(formatClock(7.9)).toBe('0:07')
   expect(formatClock(59.9)).toBe('0:59')
   expect(formatClock(65)).toBe('1:05')
+})
+
+test('une durée passe en heures à partir de 60 minutes', () => {
+  expect(formatDuration(59)).toBe('59 min')
+  expect(formatDuration(365)).toBe('6 h 05')
 })
