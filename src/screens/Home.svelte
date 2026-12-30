@@ -101,7 +101,7 @@
 
   {#if data && stats}
     <div class="grid">
-      <section class="saved">
+      <section class="saved glow">
         <div class="head">
           <h2>Temps gagné</h2>
           <span>
@@ -143,7 +143,7 @@
               <span class="month">{month}</span>
               {#each days as { title, level }, j (j)}
                 <span
-                  class="day"
+                  class={['day', { warm: (level ?? 0) > 1, hot: level === 4 }]}
                   {title}
                   style:background={level === null ? 'transparent' : `var(--r${level})`}
                 ></span>
@@ -332,11 +332,11 @@
   .grid {
     display: grid;
     grid-template-columns: repeat(12, minmax(0, 1fr));
-    gap: 12px;
+    gap: 14px;
   }
   section {
     padding: 20px 22px;
-    border-radius: 16px;
+    border-radius: 18px;
   }
   .head {
     display: flex;
@@ -350,8 +350,6 @@
     grid-column: span 5;
     display: flex;
     flex-direction: column;
-    background: var(--pink);
-    color: var(--on-pink);
   }
   .saved .head {
     flex-wrap: nowrap;
@@ -380,10 +378,10 @@
     border-radius: 0 4px 4px 0;
   }
   .voice {
-    background: var(--on-pink);
+    background: currentColor;
   }
   .keyboard {
-    border: 1.5px solid var(--on-pink);
+    border: 1.5px solid currentColor;
   }
   .value {
     text-align: right;
@@ -421,6 +419,19 @@
     height: 16px;
     border-radius: 4px;
   }
+  /* Plus la journée est chargée, plus sa case ressort. */
+  .warm {
+    box-shadow:
+      inset 0 1px 0 rgb(255 255 255 / 24%),
+      0 1px 2px rgb(var(--shade) / 24%);
+  }
+  .hot {
+    transform: translateY(-1.5px);
+    box-shadow:
+      inset 0 1px 0 rgb(255 255 255 / 30%),
+      0 1px 1px rgb(var(--shade) / 30%),
+      0 4px 5px -1px rgb(var(--shade) / 42%);
+  }
 
   .words {
     display: flex;
@@ -450,7 +461,7 @@
   }
   .bar {
     border-radius: 4px 4px 0 0;
-    background: var(--data);
+    background: var(--fade), var(--data);
     transition: opacity 0.16s;
   }
   .bars:hover .bar {
@@ -560,10 +571,10 @@
   .hours span {
     flex: 1;
     border-radius: 3px 3px 0 0;
-    background: var(--r1);
+    background: var(--fade), var(--r1);
   }
   .hours .peak {
-    background: var(--data);
+    background: var(--fade), var(--data);
   }
   .axis {
     display: flex;

@@ -40,6 +40,16 @@
     action?.run()
   }
 
+  /** La lumière des cartes roses se tourne vers la souris. */
+  function light({ clientX, clientY }: PointerEvent) {
+    const card = document.querySelector<HTMLElement>('.glow')
+    if (!card || matchMedia('(prefers-reduced-motion: reduce)').matches) return
+    const { left, top, width, height } = card.getBoundingClientRect()
+    const percent = (n: number) => `${Math.max(-10, Math.min(110, n * 100))}%`
+    card.style.setProperty('--light-x', percent((clientX - left) / width))
+    card.style.setProperty('--light-y', percent((clientY - top) / height))
+  }
+
   theme.apply()
   void settings.load()
   void models.load()
@@ -49,7 +59,9 @@
   })
 </script>
 
-<div class={['shell', { mac: isMac }]}>
+<svelte:window onpointermove={light} />
+
+<div class={['shell', { mac: isMac, listening: dictation.listening }]}>
   <aside>
     <div class="brand" data-tauri-drag-region>vox</div>
     <button class="dictate" onclick={() => api.toggleDictation()}>
