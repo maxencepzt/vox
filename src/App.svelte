@@ -17,6 +17,7 @@
   import Home from './screens/Home.svelte'
   import Models from './screens/Models.svelte'
   import Settings from './screens/Settings.svelte'
+  import Update from './Update.svelte'
 
   const SCREENS = {
     home: { label: 'Accueil', icon: 'home', component: Home },
@@ -82,6 +83,7 @@
         </button>
       {/each}
     </nav>
+    <Update />
     <div class="foot">
       <button class="item network" onclick={() => (screen = 'settings')}>
         <strong>
@@ -231,8 +233,11 @@
     flex: none;
     padding: 0 10px;
   }
-  .foot {
+  /* Le premier des deux pousse l'autre en bas : la mise à jour quand il y en a une. */
+  nav + .foot {
     margin-top: auto;
+  }
+  .foot {
     display: flex;
     align-items: center;
     gap: 2px;

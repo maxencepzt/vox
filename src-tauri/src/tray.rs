@@ -6,6 +6,7 @@ use crate::{
     history::{self, PhraseQuery},
     settings::Settings,
     state::state,
+    updates::Updates,
 };
 use std::sync::Mutex;
 use tauri::{
@@ -77,6 +78,9 @@ fn menu(app: &AppHandle) -> tauri::Result<Menu<Wry>> {
     menu = menu.item(&microphones.build()?).separator();
     if let Some(text) = last_phrase(app) {
         menu = menu.text("copy", format!("Copier « {} »", preview(&text))).separator();
+    }
+    if let Some(version) = app.state::<Updates>().version() {
+        menu = menu.text("open", format!("Mettre à jour vers Vox {version}…"));
     }
     menu.text("open", "Ouvrir Vox").text("quit", "Quitter Vox").build()
 }

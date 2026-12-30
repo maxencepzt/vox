@@ -38,6 +38,8 @@ pub enum Order {
     },
     Copy(String, Sender<Result<(), String>>),
     Hide(Duration),
+    /// Attend la fin de la dictée en cours, texte collé compris.
+    WhenIdle(Box<dyn FnOnce() + Send>),
 }
 
 pub struct Dictation(Sender<Order>);
@@ -85,7 +87,11 @@ fn run(app: &AppHandle, orders: &Receiver<Order>) {
     let mut ending = false;
     let mut pressed = Instant::now();
     let mut next: Option<Order> = None;
+    let mut waiting = Vec::new();
     loop {
+        if session.is_none() {
+            waiting.drain(..).for_each(|job: Box<dyn FnOnce() + Send>| job());
+        }
         let wait = match (&session, hide_at) {
             (Some(_), _) => LEVEL_EVERY,
             (None, Some(at)) => at.saturating_duration_since(Instant::now()),
@@ -97,6 +103,10 @@ fn run(app: &AppHandle, orders: &Receiver<Order>) {
             Err(RecvTimeoutError::Disconnected) => return,
         };
         let hold = state(app).settings().hold;
+        if let Some(Order::WhenIdle(job)) = order {
+            waiting.push(job);
+            continue;
+        }
         let (begin, end) = match &order {
             Some(Order::Copy(text, answer)) => {
                 let _ = answer.send(copy(&mut paster, text));
@@ -123,7 +133,7 @@ fn run(app: &AppHandle, orders: &Receiver<Order>) {
                 (false, false)
             }
             Some(Order::Button { .. }) => (session.is_none(), session.is_some()),
-            None => {
+            Some(Order::WhenIdle(_)) | None => {
                 let over = |s: &Session| s.recording.is_lost() || s.recording.seconds() > LONGEST;
                 (false, session.as_ref().is_some_and(over))
             }
@@ -152,6 +162,7 @@ fn run(app: &AppHandle, orders: &Receiver<Order>) {
                     Order::Copy(text, answer) => drop(answer.send(copy(&mut paster, &text))),
                     Order::ShortcutPressed => held = hold,
                     Order::ShortcutReleased | Order::ShortcutCancelled => held = false,
+                    Order::WhenIdle(job) => waiting.push(job),
                     Order::Button { .. } | Order::Hide(_) => {}
                 }
             }

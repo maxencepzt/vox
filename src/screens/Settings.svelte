@@ -252,7 +252,9 @@
     <div class="row">
       <span>
         Mode hors ligne
-        <span class="hint">Bloque toute connexion, y compris le téléchargement de modèles.</span>
+        <span class="hint">
+          Bloque toute connexion : ni modèles à télécharger, ni mises à jour.
+        </span>
       </span>
       <button
         class="switch"
@@ -265,12 +267,17 @@
     <div class="row">
       <span>
         Journal réseau
-        <span class="hint">Vox ne se connecte que pour télécharger un modèle, à ta demande.</span>
+        <span class="hint">
+          Vox ne se connecte que pour télécharger un modèle, à ta demande, et chercher ses mises à
+          jour.
+        </span>
       </span>
       <strong>{plural(running, 'connexion')} en cours</strong>
       {#each connections as { at, host, what }, i (i)}
         <div class="connection">
-          <span>{models.nameOf(what)}</span><span>{host}, {formatMoment(at)}</span>
+          <span>{what === 'update' ? 'Mise à jour de Vox' : models.nameOf(what)}</span><span>
+            {host}, {formatMoment(at)}
+          </span>
         </div>
       {/each}
     </div>
