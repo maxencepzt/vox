@@ -22,7 +22,8 @@ Sous Linux, installe aussi les paquets listés dans `.github/workflows/ci.yml`.
 
 1. Écran Modèles : télécharge Parakeet V3 (660 Mo), le plus rapide en français.
 2. Appuie sur ⌥ Espace (Ctrl Maj Espace ailleurs que sur macOS), parle, puis appuie encore. Ou garde les touches enfoncées et relâche à la fin. Sur macOS, le raccourci peut se passer de lettre, comme ⌃ ⌥ ⌘.
-3. macOS demande le micro à la première dictée. Pour que le texte se colle tout seul, va dans Réglages, « Coller à ta place ». Sans cette autorisation, Vox copie seulement le texte.
+3. Le texte se colle dans le champ actif et la petite fenêtre se ferme. Sans champ, elle reste : glisse-la là où tu veux le texte.
+4. À la première dictée, macOS demande le micro, puis l'accès Accessibilité pour coller. Sans lui, Vox copie seulement le texte et te le dit.
 
 Fermer la fenêtre laisse Vox écouter le raccourci. On quitte depuis son icône, dans la barre des menus ou la zone de notification.
 

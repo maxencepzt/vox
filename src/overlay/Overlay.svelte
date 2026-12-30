@@ -31,21 +31,36 @@
     const timer = setInterval(() => (elapsed = (Date.now() - start) / 1000), 250)
     return () => clearInterval(timer)
   })
+
+  let movable = $derived(view.state === 'done' || view.state === 'loop')
+
+  function ondragstart(event: DragEvent) {
+    event.dataTransfer?.setData('text/plain', view.text!)
+    // Laisse le temps de trouver le champ.
+    void api.hideOverlay(60)
+  }
+  const ondragend = (event: DragEvent) =>
+    api.hideOverlay(event.dataTransfer?.dropEffect === 'none' ? 10 : 0)
 </script>
 
 <div class={['place', { top: view.display === 'notch' }]}>
   {#if view.state !== 'idle'}
-    <Pill
-      {...view}
-      state={view.state}
-      shape={view.display}
-      mac={isMac}
-      {theme}
-      {elapsed}
-      level={levels}
-      oncopyraw={view.state === 'loop' ? () => api.copyText(view.raw!) : undefined}
-      onsettings={view.state === 'error' ? () => api.openScreen(view.screen!) : undefined}
-    />
+    <!-- Au clavier, le même texte se colle : il est aussi dans le presse-papiers. -->
+    <div class={{ movable }} role="group" draggable={movable} {ondragstart} {ondragend}>
+      <Pill
+        {...view}
+        state={view.state}
+        shape={view.display}
+        mac={isMac}
+        {theme}
+        {elapsed}
+        level={levels}
+        oncopyraw={view.state === 'loop' ? () => api.copyText(view.raw!) : undefined}
+        onsettings={view.state === 'error' ? () => api.openScreen(view.screen!) : undefined}
+        onallow={() => api.canPaste(true)}
+        onclose={movable || view.state === 'error' ? () => api.hideOverlay(0) : undefined}
+      />
+    </div>
   {/if}
 </div>
 
@@ -64,6 +79,9 @@
     height: 100vh;
     box-sizing: border-box;
     padding-bottom: 26px;
+  }
+  .movable {
+    cursor: grab;
   }
   .top {
     align-items: flex-start;

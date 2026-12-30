@@ -26,12 +26,15 @@
     words?: number
     removed?: number
     pasted?: boolean
+    forbidden?: boolean
     message?: string
     hint?: string
     mac: boolean
     level?: number[]
     oncopyraw?: () => void
     onsettings?: () => void
+    onallow?: () => void
+    onclose?: () => void
     theme: 'light' | 'dark'
   }
   let {
@@ -43,24 +46,31 @@
     words = 0,
     removed = 0,
     pasted = true,
+    forbidden = false,
     message = '',
     hint = '',
     mac,
     level,
     oncopyraw,
     onsettings,
+    onallow,
+    onclose,
     theme,
   }: Props = $props()
 
   let name = $derived(app?.name ?? 'Vox')
   // Sans app connue, « Collé dans Vox » serait faux.
-  let destination = $derived(!pasted ? 'Copié' : app ? `Collé dans ${app.name}` : 'Collé')
+  let destination = $derived(app ? `Collé dans ${app.name}` : 'Collé')
   let count = $derived(plural(words, 'mot'))
   let label = $derived(
     {
       listening: '',
       transcribing: 'Transcription…',
-      done: `${pasted ? 'Collé' : 'Copié'}, ${count}`,
+      done: pasted
+        ? `Collé, ${count}`
+        : forbidden
+          ? 'Copié, collage bloqué'
+          : 'Copié. Glisse-moi dans un champ',
       loop: plural(removed, 'répétition retirée', 'répétitions retirées'),
       error: message,
     }[state],
@@ -121,6 +131,13 @@
     <button type="button" onclick={oncopyraw}>Copier le brut</button>
   {:else if state === 'error' && onsettings}
     <button type="button" onclick={onsettings}>Corriger</button>
+  {:else if state === 'done' && forbidden && onallow}
+    <button type="button" onclick={onallow}>Autoriser…</button>
+  {/if}
+  {#if onclose}
+    <button type="button" class="close" aria-label="Fermer" onclick={onclose}>
+      <Icon name="close" size={16} />
+    </button>
   {/if}
 {/snippet}
 
@@ -156,9 +173,10 @@
       </div>
       {#if state !== 'listening'}
         <div class="bottom">
-          {#if state === 'done'}
+          {#if state === 'done' && pasted}
             <span class="ellipsis">{destination}</span>
             <span class="count">{count}</span>
+            {@render action()}
           {:else}
             <span class="ellipsis">{label}</span>
             {@render action()}
@@ -387,6 +405,13 @@
     font-size: 14px;
     font-weight: 600;
     cursor: pointer;
+  }
+  .close {
+    display: grid;
+    place-items: center;
+    width: 32px;
+    padding: 0;
+    background: none;
   }
   button:focus-visible {
     outline: 2px solid #ffc1d8;
