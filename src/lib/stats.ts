@@ -122,23 +122,28 @@ export function computeStats(
   const ranked = rank(selected.flatMap((d) => (d.app === null ? [] : [[d.app, d.words]])))
   const top = ranked.slice(0, TOP_APPS)
   const others = ranked.length - top.length
-  const rows: { app: string | null; name: string; words: number; exclude: string[] }[] = top.map(
-    ([app, count]) => ({ app, name: app, words: count, exclude: [] }),
-  )
-  if (others || selected.some((d) => d.app === null)) {
+  const named = (list: [string, number][]) =>
+    list.map(([app, count]) => ({ app: app as string | null, name: app, words: count }))
+  const rows = named(top)
+  const unnamed = words - sum(ranked.map(([, count]) => count))
+  const otherRows = named(ranked.slice(TOP_APPS))
+  if (selected.some((d) => d.app === null)) {
+    otherRows.push({ app: null, name: 'App inconnue', words: unnamed })
+  }
+  if (otherRows.length) {
     rows.push({
       app: null,
       name: others ? plural(others, 'autre app', 'autres apps') : 'Autres apps',
-      words: words - sum(top.map(([, count]) => count)),
-      exclude: top.map(([app]) => app),
+      words: sum(otherRows.map((row) => row.words)),
     })
   }
   const biggest = Math.max(...rows.map((row) => row.words))
-  const apps = rows.map((row) => ({
-    ...row,
-    percent: Math.round(ratio(row.words, words) * 100),
-    share: ratio(row.words, biggest),
-  }))
+  const measure = (list: typeof rows) =>
+    list.map((row) => ({
+      ...row,
+      percent: Math.round(ratio(row.words, words) * 100),
+      share: ratio(row.words, biggest),
+    }))
 
   const byHour = Array<number>(24).fill(0)
   for (const { at } of selected) byHour[Number(at.slice(11, 13))]++
@@ -165,7 +170,11 @@ export function computeStats(
     weeks,
     bars,
     best: tallest ? bars.find((bar) => bar.share === 1)!.description : null,
-    apps,
+    apps: measure(rows),
+    /** Ce que regroupe la dernière ligne de `apps`. */
+    otherApps: measure(otherRows),
+    /** Toutes les apps connues : les exclure ne laisse que les dictées sans app. */
+    known: ranked.map(([app]) => app),
     wordsPerMinute: Math.round(ratio(words, spoken)),
     hours: byHour.map((count, hour) => ({ hour, share: ratio(count, busiest) })).slice(firstHour),
     peak: busiest ? byHour.indexOf(busiest) : null,

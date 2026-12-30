@@ -19,6 +19,7 @@
     { value: 0, label: 'Tout', barWidth: 14 },
   ]
   const FILLER_SIZES = [34, 28, 23, 19]
+  type AppRow = ReturnType<typeof computeStats>['apps'][number]
   const number = (n: number) => n.toLocaleString('fr-FR')
 
   let data = $state.raw<{
@@ -29,12 +30,15 @@
   }>()
   let period = $state<Period>(30)
   let hovered = $state<number | null>(null)
+  /** La liste des autres apps est dépliée. */
+  let unfolded = $state(false)
 
   let stats = $derived(
     data?.dictations.length
       ? computeStats(data.dictations, data.fillers, period, settings.current.typingSpeed, data.now)
       : null,
   )
+  let others = $derived(stats?.apps.find((row) => row.app === null))
   let barWidth = $derived(PERIODS.find((p) => p.value === period)!.barWidth)
   let average = $derived(stats ? `${number(stats.average)} par jour en moyenne` : '')
   let factor = $derived(
@@ -75,6 +79,31 @@
     return () => void listening.then((stop) => stop())
   })
 </script>
+
+{#snippet usage(row: AppRow)}
+  <AppIcon app={row.app} size={30} />
+  <span class="usage">
+    <span class="line">
+      <span class="name">
+        {row.name}
+        {#if row === others}<Icon name="chevron" size={14} />{/if}
+      </span>
+      <span class="count">{number(row.words)} ({row.percent} %)</span>
+    </span>
+    <span class={['share', { others: row.app === null }]} style:width="{row.share * 100}%"></span>
+  </span>
+{/snippet}
+
+<!-- Une dictée sans app se retrouve dans l'historique en excluant toutes les apps connues. -->
+{#snippet appRow(row: AppRow, known: string[])}
+  <button
+    class="app"
+    aria-label="{row.name}, {plural(row.words, 'mot')}. Voir l'historique"
+    onclick={() => onopenhistory({ app: row.app, exclude: row.app === null ? known : [] })}
+  >
+    {@render usage(row)}
+  </button>
+{/snippet}
 
 <!-- La fenêtre a pu rester cachée jusqu'au lendemain. -->
 <svelte:window onfocus={load} />
@@ -179,21 +208,26 @@
 
       <section class="card apps">
         <h2>Tes apps</h2>
-        {#each stats.apps as { app, name, words, percent, share, exclude } (app)}
-          <button
-            class="app"
-            aria-label="{name}, {plural(words, 'mot')}. Voir l'historique"
-            onclick={() => onopenhistory({ app, exclude })}
-          >
-            <AppIcon {app} size={30} />
-            <span class="usage">
-              <span class="line">
-                <span class="name">{name}</span>
-                <span class="count">{number(words)} ({percent} %)</span>
-              </span>
-              <span class={['share', { others: app === null }]} style:width="{share * 100}%"></span>
-            </span>
-          </button>
+        {#each stats.apps as row (row.app)}
+          {#if row.app === null}
+            <button
+              class="app"
+              aria-expanded={unfolded}
+              aria-label="{row.name}, {plural(row.words, 'mot')}"
+              onclick={() => (unfolded = !unfolded)}
+            >
+              {@render usage(row)}
+            </button>
+            {#if unfolded}
+              <div class="more">
+                {#each stats.otherApps as other (other.app)}
+                  {@render appRow(other, stats.known)}
+                {/each}
+              </div>
+            {/if}
+          {:else}
+            {@render appRow(row, [])}
+          {/if}
         {:else}
           <p class="mute none">Rien sur cette période.</p>
         {/each}
@@ -502,6 +536,21 @@
   .app:hover,
   .copy:hover {
     background: var(--soft);
+  }
+  .app :global(.name svg) {
+    vertical-align: -2px;
+    color: var(--mute);
+    transition: transform 0.16s;
+  }
+  .app[aria-expanded='true'] :global(.name svg) {
+    transform: rotate(180deg);
+  }
+  /* Pas de retrait : ces barres doivent garder la même échelle que celles du dessus. */
+  .more {
+    max-height: 228px;
+    overflow-y: auto;
+    border-radius: 9px;
+    background: var(--sel);
   }
   .usage {
     display: block;
