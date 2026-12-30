@@ -23,6 +23,15 @@
         ? 'Se loge autour de la caméra. Sur un écran sans encoche, le bandeau reste en haut.'
         : "Reste collé en haut de l'écran.",
     },
+    ...(isMac
+      ? [
+          {
+            id: 'island' as const,
+            name: 'Dynamic Island',
+            hint: "Une pilule noire autour de l'île des MacBook Pro récents. Marche aussi sur les autres Mac.",
+          },
+        ]
+      : []),
     { id: 'capsule', name: 'Capsule', hint: 'Le plus discret : une petite onde et le temps.' },
   ]
 
@@ -393,6 +402,10 @@
     width: 100%;
     padding: 0 6px;
   }
+  /* Quatre formes : deux lignes de deux, plutôt que la dernière toute seule. */
+  .displays:has(.island) {
+    grid-template-columns: repeat(2, 1fr);
+  }
   .displays label {
     position: relative;
     text-align: center;
@@ -439,10 +452,14 @@
   .capsule .pill {
     transform: translate(-50%, -50%) scale(0.7);
   }
-  .notch .pill {
+  .notch .pill,
+  .island .pill {
     top: 0;
     transform: translateX(-50%) scale(0.5);
     transform-origin: 50% 0;
+  }
+  .island .pill {
+    top: 7px;
   }
   .name {
     display: block;
