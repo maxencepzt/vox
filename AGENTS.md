@@ -6,7 +6,7 @@ Lis [CONTRIBUTING.md](CONTRIBUTING.md) avant de modifier quoi que ce soit : orga
 
 ## À respecter
 
-- Ne travaille jamais sur `main`. Une branche et une PR par thème, des commits atomiques.
+- Ne travaille jamais sur `main` (production) ni sur `develop` (préproduction). Une branche et une PR vers `develop` par thème, des commits atomiques.
 - Lance toutes les vérifications avant de proposer un commit, et n'écris que ce qui a vraiment tourné.
 - Mets à jour la page de `docs/` concernée dans la même PR.
 - Dans la description de la PR, explique comment la fonctionnalité marche de bout en bout, avec un exemple.

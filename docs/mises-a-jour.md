@@ -21,8 +21,9 @@ La clé publique est dans `tauri.conf.json`. **Perdre la clé privée bloque tou
 
 ## Publier
 
-1. Augmente `version` dans `src-tauri/tauri.conf.json`, par une PR.
-2. Sur `main` à jour, lance `scripts/release.sh`, sur le Mac qui a la clé et le certificat.
+1. Augmente `version` dans `src-tauri/tauri.conf.json`, par une PR vers `develop`.
+2. Ouvre une PR de `develop` vers `main` et fusionne-la avec un commit de merge, pas un squash : les deux branches gardent ainsi le même historique.
+3. Sur `main` à jour, lance `scripts/release.sh`, sur le Mac qui a la clé et le certificat.
 
 Le script construit macOS sur place, crée une version en brouillon et pousse le tag `vX.Y.Z`. Le tag lance `package.yml`, qui construit Windows et Linux et ajoute leurs fichiers au brouillon. Le script écrit ensuite `latest.json` et publie. Personne ne voit donc une version à moitié prête.
 

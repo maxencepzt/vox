@@ -42,13 +42,18 @@ Exemple complet, quand on dicte « je prends dix minutes de retard » dans Mail 
 
 ## Proposer une modification
 
-1. Pars d'un `main` à jour et crée une branche `<type>/<description-courte>`, par exemple `feat/export-pdf` ou `fix/overlay-close`.
+Deux branches restent en permanence :
+
+- `develop` est la préproduction. C'est la branche par défaut, toutes les PR la visent.
+- `main` est la production : le code de la dernière version publiée, ou de celle qui part. Elle n'avance que par une PR de `develop` vers `main`, au moment de [publier](docs/mises-a-jour.md#publier).
+
+1. Pars d'un `develop` à jour et crée une branche `<type>/<description-courte>`, par exemple `feat/export-pdf` ou `fix/overlay-close`.
 2. Fais de petits commits, un sujet par commit. Chacun doit compiler et passer les vérifications tout seul. Le message suit [Conventional Commits](https://www.conventionalcommits.org/fr/), en anglais : `feat(overlay): show the elapsed time`.
 3. Lance [toutes les vérifications](#vérifications).
 4. Mets à jour la page de `docs/` concernée, dans la même PR.
-5. Ouvre la PR vers `main`, un seul thème par PR.
+5. Ouvre la PR vers `develop`, un seul thème par PR.
 
-`main` est protégée : tout passe par une PR, personne n'y pousse directement. Quand les contrôles GitHub sont verts, toute personne qui a l'accès en écriture peut fusionner, sa propre PR comprise. GitHub supprime la branche dès qu'elle est fusionnée ; supprime aussi ta copie locale avec `git branch -d <branche>`. Demande une relecture si un choix te paraît discutable. Le contrôle SonarCloud ne compte pas.
+Les deux sont protégées : tout passe par une PR, personne n'y pousse directement et elles ne se suppriment pas. Quand les contrôles GitHub sont verts, toute personne qui a l'accès en écriture peut fusionner, sa propre PR comprise. GitHub supprime une branche de travail dès qu'elle est fusionnée ; supprime aussi ta copie locale avec `git branch -d <branche>`. Demande une relecture si un choix te paraît discutable. Le contrôle SonarCloud ne compte pas.
 
 ### Écrire la description d'une PR
 
