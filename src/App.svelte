@@ -1,5 +1,7 @@
 <script lang="ts">
   import { listen } from '@tauri-apps/api/event'
+  import { api } from './lib/api'
+  import { dictation } from './lib/dictation.svelte'
   import Icon, { type IconName } from './lib/Icon.svelte'
   import { plural } from './lib/format'
   import { models } from './lib/models.svelte'
@@ -33,6 +35,10 @@
 <div class={['shell', { mac: isMac }]}>
   <aside>
     <div class="brand" data-tauri-drag-region>vox</div>
+    <button class="dictate" onclick={() => api.toggleDictation()}>
+      <span><Icon name="mic" />{dictation.listening ? 'Arrêter' : 'Dicter'}</span>
+      <kbd>{settings.current.shortcutLabel}</kbd>
+    </button>
     <nav aria-label="Navigation principale">
       {#each Object.entries(SCREENS) as [id, { label, icon }] (id)}
         <button
@@ -103,6 +109,27 @@
   .mac .brand {
     margin-top: -16px;
     padding-top: 52px;
+  }
+  .dictate {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    min-height: 44px;
+    padding: 0 12px;
+    border-radius: 10px;
+    background: #ffc1d8;
+    color: #103d2e;
+    font-weight: 600;
+  }
+  .dictate span {
+    display: inline-flex;
+    align-items: center;
+    gap: 9px;
+  }
+  .dictate kbd {
+    font: inherit;
+    font-size: 12px;
+    font-weight: 500;
   }
   nav {
     display: flex;
