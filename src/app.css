@@ -125,6 +125,26 @@ h2 {
   font-weight: 600;
 }
 
+/* Le titre reste en haut, sur un voile flou de la couleur du fond : on ne le voit que si la page défile. */
+.page > header,
+.page > h1 {
+  position: sticky;
+  top: 0;
+  z-index: 6;
+}
+
+.page > header::before,
+.page > h1::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: -24px -100vw -18px;
+  background: color-mix(in srgb, var(--bg) 74%, transparent);
+  backdrop-filter: blur(22px);
+  mask: linear-gradient(#000 70%, transparent);
+  pointer-events: none;
+}
+
 strong {
   font-weight: 600;
 }

@@ -239,7 +239,7 @@
   main {
     flex: 1;
     min-width: 0;
-    overflow-y: auto;
+    overflow: hidden auto;
     padding: 20px 24px 28px;
   }
   .toast {
