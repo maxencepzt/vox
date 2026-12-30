@@ -15,7 +15,7 @@ use std::sync::{
     Arc,
     atomic::{AtomicBool, Ordering},
 };
-use tauri::{AppHandle, Emitter, State};
+use tauri::{AppHandle, Emitter, Manager, State};
 use tauri_plugin_dialog::DialogExt;
 
 type Answer<T> = Result<T, String>;
@@ -151,4 +151,13 @@ pub fn pause_shortcut(app: AppHandle, state: State<AppState>, paused: bool) -> A
 #[tauri::command]
 pub fn can_paste(ask: bool) -> bool {
     target::can_paste(ask)
+}
+
+/// Ouvre la fenêtre principale sur un écran donné, depuis l'affichage de dictée.
+#[tauri::command]
+pub fn open_screen(app: AppHandle, screen: String) {
+    if let Some(window) = app.get_webview_window("main") {
+        let _ = window.show().and_then(|()| window.unminimize()).and_then(|()| window.set_focus());
+        let _ = window.emit("open-screen", screen);
+    }
 }

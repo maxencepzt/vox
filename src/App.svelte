@@ -1,15 +1,15 @@
 <script lang="ts">
+  import { listen } from '@tauri-apps/api/event'
   import Icon, { type IconName } from './lib/Icon.svelte'
   import { plural } from './lib/format'
   import { models } from './lib/models.svelte'
+  import { isMac } from './lib/platform'
   import { settings } from './lib/settings.svelte'
   import { theme } from './lib/theme.svelte'
   import { toast } from './lib/toast.svelte'
   import Home from './screens/Home.svelte'
   import Models from './screens/Models.svelte'
   import Settings from './screens/Settings.svelte'
-
-  const mac = navigator.userAgent.includes('Mac')
 
   const SCREENS = {
     home: { label: 'Accueil', icon: 'home', component: Home },
@@ -22,11 +22,15 @@
   let Screen = $derived(SCREENS[screen].component)
   let running = $derived(Object.keys(models.downloads).length)
 
+  theme.apply()
   void settings.load()
   void models.load()
+  void listen<string>('open-screen', ({ payload }) => {
+    if (payload in SCREENS) screen = payload as ScreenId
+  })
 </script>
 
-<div class={['shell', { mac }]}>
+<div class={['shell', { mac: isMac }]}>
   <aside>
     <div class="brand" data-tauri-drag-region>vox</div>
     <nav aria-label="Navigation principale">

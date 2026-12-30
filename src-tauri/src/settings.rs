@@ -4,6 +4,14 @@ use serde::{Deserialize, Serialize};
 
 pub const KEY: &str = "settings";
 
+#[derive(Serialize, Deserialize, Clone, Copy, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub enum Display {
+    Panel,
+    Notch,
+    Capsule,
+}
+
 #[derive(Serialize, Deserialize, Clone)]
 #[serde(default, rename_all = "camelCase")]
 pub struct Settings {
@@ -16,6 +24,7 @@ pub struct Settings {
     pub shortcut_label: String,
     /// Dicter tant que le raccourci est enfoncé, ou d'un appui à l'autre.
     pub hold: bool,
+    pub display: Display,
     /// Vide : le micro par défaut du système.
     pub microphone: Option<String>,
     /// Vide : le modèle devine la langue.
@@ -36,6 +45,7 @@ impl Default for Settings {
             shortcut: shortcut.into(),
             shortcut_label: shortcut_label.into(),
             hold: true,
+            display: Display::Panel,
             microphone: None,
             language: Some("fr".into()),
             collapse_loops: true,

@@ -5212,6 +5212,8 @@ dependencies = [
  "cpal",
  "enigo",
  "file_icon_provider",
+ "objc2",
+ "objc2-app-kit",
  "png",
  "rubato",
  "rusqlite",

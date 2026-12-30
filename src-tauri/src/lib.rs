@@ -21,6 +21,7 @@ pub fn run() {
         .setup(|app| {
             let dir = app.path().app_local_data_dir()?;
             app.manage(AppState::open(&dir)?);
+            overlay::create(app.handle())?;
             dictation::start(app.handle());
             let wanted = state(app).settings().shortcut;
             if let Err(e) = shortcut::replace(app.handle(), &wanted) {
@@ -42,6 +43,7 @@ pub fn run() {
             commands::microphones,
             commands::pause_shortcut,
             commands::can_paste,
+            commands::open_screen,
         ])
         .run(tauri::generate_context!())
         .expect("impossible de lancer Vox");

@@ -1,7 +1,17 @@
 import { api, type Settings } from './api'
 import { attempt } from './toast.svelte'
 
-let current = $state<Settings>({ model: null, offline: false })
+let current = $state<Settings>({
+  model: null,
+  offline: false,
+  shortcut: '',
+  shortcutLabel: '',
+  hold: true,
+  display: 'panel',
+  microphone: null,
+  language: 'fr',
+  collapseLoops: true,
+})
 
 export const settings = {
   get current() {

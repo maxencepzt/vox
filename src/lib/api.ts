@@ -4,6 +4,30 @@ import { invoke } from '@tauri-apps/api/core'
 export interface Settings {
   model: string | null
   offline: boolean
+  shortcut: string
+  shortcutLabel: string
+  hold: boolean
+  display: Display
+  microphone: string | null
+  language: string | null
+  collapseLoops: boolean
+}
+
+type Display = 'panel' | 'notch' | 'capsule'
+
+/** Miroir de `View` dans `src-tauri/src/overlay.rs`. */
+export interface DictationEvent {
+  state: 'idle' | 'listening' | 'transcribing' | 'done' | 'loop' | 'error'
+  display: Display
+  app?: { name: string; icon: string | null } | null
+  text?: string
+  raw?: string
+  words?: number
+  removed?: number
+  pasted?: boolean
+  message?: string
+  hint?: string
+  screen?: string
 }
 
 export interface InstalledModel {
@@ -29,4 +53,6 @@ export const api = {
   cancelDownload: (id: string) => invoke<void>('cancel_download', { id }),
   deleteModel: (id: string) => invoke<void>('delete_model', { id }),
   importModel: () => invoke<string | null>('import_model'),
+  copyText: (text: string) => invoke<void>('copy_text', { text }),
+  openScreen: (screen: string) => invoke<void>('open_screen', { screen }),
 }
