@@ -27,6 +27,13 @@ test('en AZERTY, le libellé montre la lettre de la touche', () => {
   })
 })
 
+test('hors macOS, le raccourci enregistre la lettre affichée', () => {
+  expect(readShortcut(press('KeyQ', 65, { altKey: true }), false)).toEqual({
+    shortcut: 'Alt+KeyA',
+    shortcutLabel: 'Alt A',
+  })
+})
+
 test('une touche qui sert à écrire est refusée, une touche de fonction suffit', () => {
   expect(readShortcut(press('KeyA', 65), true)).toBeUndefined()
   expect(readShortcut(press('KeyA', 65, { shiftKey: true }), true)).toBeUndefined()

@@ -13,12 +13,12 @@ const NAMED: Record<string, string> = {
 
 /** Traduit une frappe en raccourci global, ou rien si elle ne peut pas en être un. */
 export function readShortcut(press: KeyPress, mac: boolean) {
-  const { code } = press
+  const written = String.fromCharCode(press.keyCode)
+  // macOS lie le raccourci à la place de la touche, Windows et X11 à la lettre écrite dessus.
+  const code = mac ? press.code : press.code.replace(/^Key.$/, `Key${written}`)
   const isFunction = /^F\d{1,2}$/.test(code)
   // `code` désigne la place de la touche, `keyCode` la lettre écrite dessus (A et Q s'échangent en AZERTY).
-  const key =
-    NAMED[code] ??
-    (isFunction ? code : /^(Key|Digit)/.test(code) ? String.fromCharCode(press.keyCode) : undefined)
+  const key = NAMED[code] ?? (isFunction ? code : /^(Key|Digit)/.test(code) ? written : undefined)
   const held = [
     { on: press.ctrlKey, name: 'Control', label: mac ? '⌃' : 'Ctrl' },
     { on: press.altKey, name: 'Alt', label: mac ? '⌥' : 'Alt' },
