@@ -123,15 +123,21 @@
     position: relative;
     display: flex;
     height: 100vh;
+    background: radial-gradient(120% 90% at 30% 0, var(--sky), transparent 70%);
   }
   aside {
+    position: relative;
+    z-index: 2;
     width: 216px;
     flex: none;
     display: flex;
     flex-direction: column;
     gap: 20px;
     padding: 16px 12px 14px;
-    background: var(--nav);
+    background: linear-gradient(180deg, var(--nav-top), var(--nav) 55%, var(--nav-low));
+    box-shadow:
+      inset -1px 0 0 rgb(255 255 255 / 7%),
+      4px 0 14px -4px rgb(var(--shade) / 22%);
     color: #fff;
   }
   aside :focus-visible {
@@ -158,10 +164,18 @@
     justify-content: space-between;
     min-height: 44px;
     padding: 0 12px;
-    border-radius: 10px;
-    background: #ffc1d8;
+    border-radius: 12px;
+    background: linear-gradient(180deg, #ffd0e1, #ffbad3);
+    box-shadow:
+      inset 0 1px 0 #ffeff5,
+      0 1px 2px rgb(0 0 0 / 28%),
+      0 8px 16px -6px rgb(0 0 0 / 42%);
     color: #103d2e;
     font-weight: 600;
+    transition: transform 0.14s cubic-bezier(0.2, 0, 0, 1);
+  }
+  .dictate:active {
+    transform: scale(0.97);
   }
   .dictate span {
     display: inline-flex;
@@ -193,7 +207,10 @@
     background: rgb(255 255 255 / 7%);
   }
   .item[aria-current] {
-    background: rgb(255 255 255 / 14%);
+    background: rgb(255 255 255 / 13%);
+    box-shadow:
+      inset 0 1px 0 rgb(255 255 255 / 14%),
+      0 2px 5px -1px rgb(0 0 0 / 28%);
     color: #fff;
     font-weight: 600;
   }
@@ -227,6 +244,7 @@
   }
   .toast {
     position: absolute;
+    z-index: 7;
     inset: auto 0 26px;
     display: flex;
     justify-content: center;
@@ -248,9 +266,12 @@
     pointer-events: auto;
     max-width: 80%;
     padding: 12px 16px;
-    border: 1px solid #3b6656;
-    border-radius: 12px;
-    background: #103d2e;
+    border-radius: 14px;
+    background: rgb(12 48 36 / 82%);
+    backdrop-filter: blur(22px) saturate(1.7);
+    box-shadow:
+      inset 0 1px 0 rgb(255 255 255 / 24%),
+      0 18px 40px -10px rgb(4 26 18 / 55%);
     color: #fff;
     font-weight: 500;
   }

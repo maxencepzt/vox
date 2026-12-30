@@ -1,6 +1,8 @@
 :root {
   --bg: #e7ece8;
-  --nav: #103d2e;
+  --nav-top: #17513d;
+  --nav: #0e3728;
+  --nav-low: #0c3124;
   --nav-text: #c3d6cc;
   --card: #ffffff;
   --text: #13211b;
@@ -38,7 +40,9 @@
 
 :root[data-theme='dark'] {
   --bg: #161817;
-  --nav: #0d2d22;
+  --nav-top: #113c2d;
+  --nav: #0b271d;
+  --nav-low: #0b271d;
   --card: #222524;
   --text: #f2f5f3;
   --mute: #b7c1bc;

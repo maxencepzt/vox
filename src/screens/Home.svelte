@@ -590,7 +590,10 @@
     color: var(--mute);
   }
   .like {
-    background: var(--nav);
+    background: linear-gradient(180deg, var(--nav-top), var(--nav));
+    box-shadow:
+      inset 0 1px 0 rgb(255 255 255 / 14%),
+      var(--shadow);
     color: #fff;
   }
   .like p {
