@@ -4,7 +4,9 @@ mod db;
 mod dictation;
 mod dictionary;
 mod engine;
+mod files;
 mod history;
+mod media;
 mod models;
 mod overlay;
 mod settings;
@@ -27,6 +29,7 @@ pub fn run() {
             history::forget_old(&state(app).db(), keep)?;
             overlay::create(app.handle())?;
             dictation::start(app.handle());
+            files::start(app.handle())?;
             let wanted = state(app).settings().shortcut;
             if let Err(e) = shortcut::replace(app.handle(), &wanted) {
                 eprintln!("{e}");
@@ -49,6 +52,11 @@ pub fn run() {
             commands::clear_history,
             commands::stats,
             commands::app_icon,
+            commands::files,
+            commands::pick_files,
+            commands::transcribe_files,
+            commands::delete_file,
+            commands::export_file,
             commands::copy_text,
             commands::microphones,
             commands::pause_shortcut,

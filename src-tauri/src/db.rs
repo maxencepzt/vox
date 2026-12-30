@@ -26,6 +26,12 @@ const MIGRATIONS: &[&str] = &[
         day TEXT NOT NULL, word TEXT NOT NULL, count INTEGER NOT NULL, PRIMARY KEY (day, word)
     );
 ",
+    "
+    CREATE TABLE files (
+        id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL, at TEXT NOT NULL, seconds REAL NOT NULL,
+        model TEXT NOT NULL, status TEXT NOT NULL, error TEXT, segments TEXT NOT NULL
+    );
+",
 ];
 
 pub fn open(path: &Path) -> rusqlite::Result<Connection> {
