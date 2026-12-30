@@ -13,6 +13,7 @@ let current = $state<Settings>({
   collapseLoops: true,
   keepDays: 30,
   words: [],
+  typingSpeed: 40,
   replacements: [],
 })
 

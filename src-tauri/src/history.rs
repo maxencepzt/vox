@@ -1,6 +1,6 @@
 //! Ce que Vox garde d'une dictée : ses chiffres, et sa phrase si l'utilisateur le veut bien.
 
-use crate::target::ActiveApp;
+use crate::{target::ActiveApp, text};
 use rusqlite::{Connection, OptionalExtension, Row, functions::FunctionFlags, params};
 use serde::{Deserialize, Serialize};
 
@@ -14,8 +14,16 @@ pub struct DictationStat {
 }
 
 #[derive(Serialize)]
+pub struct FillerCount {
+    day: String,
+    word: String,
+    count: u32,
+}
+
+#[derive(Serialize)]
 pub struct Stats {
     dictations: Vec<DictationStat>,
+    fillers: Vec<FillerCount>,
 }
 
 #[derive(Serialize, Deserialize, Debug, PartialEq, Clone)]
@@ -92,6 +100,13 @@ pub fn record(
         "INSERT INTO dictations (at, app, words, seconds) VALUES (?1, ?2, ?3, ?4)",
         params![at, phrase.app, phrase.words, phrase.seconds],
     )?;
+    for (word, count) in text::fillers(&phrase.text) {
+        tx.execute(
+            "INSERT INTO fillers (day, word, count) VALUES (?1, ?2, ?3)
+             ON CONFLICT (day, word) DO UPDATE SET count = count + excluded.count",
+            params![&at[..10], word, count],
+        )?;
+    }
     if keep != Some(0) {
         insert(&tx, None, &Phrase { at, ..phrase.clone() })?;
     }
@@ -167,7 +182,11 @@ pub fn stats(db: &Connection) -> rusqlite::Result<Stats> {
         .prepare("SELECT at, app, words, seconds FROM dictations ORDER BY at, id")?
         .query_map([], |r| Ok(DictationStat { at: r.get(0)?, app: r.get(1)?, words: r.get(2)?, seconds: r.get(3)? }))?
         .collect::<rusqlite::Result<_>>()?;
-    Ok(Stats { dictations })
+    let fillers = db
+        .prepare("SELECT day, word, count FROM fillers")?
+        .query_map([], |r| Ok(FillerCount { day: r.get(0)?, word: r.get(1)?, count: r.get(2)? }))?
+        .collect::<rusqlite::Result<_>>()?;
+    Ok(Stats { dictations, fillers })
 }
 
 pub fn app_icon(db: &Connection, app: &str) -> rusqlite::Result<Option<String>> {
@@ -243,6 +262,17 @@ mod tests {
                 assert!(!bytes.windows(secret.len()).any(|w| w == secret));
             }
         }
+    }
+
+    #[test]
+    fn fillers_add_up_over_the_day() {
+        let (_dir, mut db) = db();
+        for text in ["Du coup, oui", "Euh, du coup non"] {
+            record(&mut db, None, &phrase(None, text), Some(0)).unwrap();
+        }
+        let mut found: Vec<_> = stats(&db).unwrap().fillers.into_iter().map(|f| (f.word, f.count)).collect();
+        found.sort();
+        assert_eq!(found, [("du coup".into(), 2), ("euh".into(), 1)]);
     }
 
     #[test]

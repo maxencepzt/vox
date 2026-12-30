@@ -21,6 +21,11 @@ const MIGRATIONS: &[&str] = &[
     );
     CREATE INDEX phrases_at ON phrases (at);
 ",
+    "
+    CREATE TABLE fillers (
+        day TEXT NOT NULL, word TEXT NOT NULL, count INTEGER NOT NULL, PRIMARY KEY (day, word)
+    );
+",
 ];
 
 pub fn open(path: &Path) -> rusqlite::Result<Connection> {

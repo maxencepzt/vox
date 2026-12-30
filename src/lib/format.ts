@@ -19,6 +19,12 @@ export const formatMoment = (at: string, now = new Date()) => {
   return `${day}, ${formatTime(at)}`
 }
 
+/** « 42 min » ou « 6 h 05 ». */
+export const formatDuration = (minutes: number) =>
+  minutes < 60
+    ? `${minutes} min`
+    : `${Math.floor(minutes / 60)} h ${String(minutes % 60).padStart(2, '0')}`
+
 export const plural = (count: number, one: string, many = `${one}s`) =>
   `${count.toLocaleString('fr-FR')} ${count > 1 ? many : one}`
 

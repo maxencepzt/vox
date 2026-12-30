@@ -1,5 +1,6 @@
 <script lang="ts">
   import { listen } from '@tauri-apps/api/event'
+  import type { Component, ComponentProps } from 'svelte'
   import { api } from './lib/api'
   import { dictation } from './lib/dictation.svelte'
   import Icon, { type IconName } from './lib/Icon.svelte'
@@ -25,7 +26,9 @@
   type ScreenId = keyof typeof SCREENS
 
   let screen = $state<ScreenId>('home')
-  let Screen = $derived(SCREENS[screen].component)
+  /** Filtre choisi depuis l'accueil, oublié dès qu'on passe par le menu. */
+  let filter = $state.raw<ComponentProps<typeof History>['filter']>()
+  let Screen = $derived(SCREENS[screen].component as Component)
   let running = $derived(Object.keys(models.downloads).length)
 
   function runToastAction() {
@@ -54,7 +57,10 @@
         <button
           class="item"
           aria-current={screen === id ? 'page' : undefined}
-          onclick={() => (screen = id as ScreenId)}
+          onclick={() => {
+            filter = undefined
+            screen = id as ScreenId
+          }}
         >
           <Icon name={icon} />{label}
         </button>
@@ -78,7 +84,20 @@
   </aside>
 
   {#key screen}
-    <main><Screen /></main>
+    <main>
+      {#if screen === 'home'}
+        <Home
+          onopenhistory={(chosen) => {
+            filter = chosen
+            screen = 'history'
+          }}
+        />
+      {:else if screen === 'history'}
+        <History {filter} />
+      {:else}
+        <Screen />
+      {/if}
+    </main>
   {/key}
 
   <div class="toast" role="status">

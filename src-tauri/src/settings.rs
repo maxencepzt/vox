@@ -39,6 +39,8 @@ pub struct Settings {
     /// Jours pendant lesquels une phrase est gardée. 0 : jamais, vide : toujours.
     pub keep_days: Option<u32>,
     pub words: Vec<String>,
+    /// Mots par minute au clavier, pour calculer le temps gagné.
+    pub typing_speed: u32,
     pub replacements: Vec<Replacement>,
 }
 
@@ -61,6 +63,7 @@ impl Default for Settings {
             collapse_loops: true,
             keep_days: Some(30),
             words: Vec::new(),
+            typing_speed: 40,
             replacements: Vec::new(),
         }
     }
