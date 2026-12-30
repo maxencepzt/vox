@@ -65,7 +65,7 @@ impl Paster {
         self.clipboard.set_text(text).map_err(|e| e.to_string())
     }
 
-    /// Colle dans l'app au premier plan, puis remet le contenu précédent du presse-papiers.
+    /// Colle dans l'app au premier plan, puis remet le contenu précédent du presse-papiers (sauf sous Linux).
     /// En cas d'échec, le texte reste dans le presse-papiers.
     pub fn paste(&mut self, text: &str) -> Result<(), String> {
         let before = match self.clipboard.get_text() {
@@ -76,6 +76,10 @@ impl Paster {
         press_paste(&mut keyboard(false)?).map_err(|e| e.to_string())?;
         // L'app lit le presse-papiers après la touche : trop tôt, elle collerait l'ancien contenu.
         sleep(Duration::from_millis(400));
+        // Sous Linux, un terminal ignore Ctrl V sans le dire : le texte dicté reste donc dans le presse-papiers.
+        if cfg!(target_os = "linux") {
+            return Ok(());
+        }
         let _ = match before {
             Before::Text(text) => self.clipboard.set_text(text),
             Before::Image(image) => self.clipboard.set_image(image),
@@ -97,7 +101,7 @@ fn press_paste(keyboard: &mut Enigo) -> enigo::InputResult<()> {
 
     // Une touche du raccourci encore enfoncée changerait Ctrl V en Ctrl Maj V.
     #[cfg(not(target_os = "macos"))]
-    for held in [Key::Shift, Key::Alt] {
+    for held in [Key::Shift, Key::Alt, Key::Meta] {
         keyboard.key(held, Release)?;
     }
     keyboard.key(command, Press)?;

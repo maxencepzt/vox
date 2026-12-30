@@ -30,7 +30,7 @@ Fermer la fenêtre laisse Vox écouter le raccourci. On quitte depuis son icône
 
 - **macOS** : l'app n'est pas signée avec un compte Apple. Après une reconstruction, macOS peut redemander l'autorisation Accessibilité : retire Vox de la liste, puis ajoute-la de nouveau.
 - **Windows** : sans signature, SmartScreen affiche un avertissement à l'installation.
-- **Linux** : Ubuntu 24.04 ou équivalent (glibc 2.38), en session X11. Wayland ne permet ni le raccourci global ni le placement de la fenêtre de dictée.
+- **Linux** : Ubuntu 24.04 ou équivalent (glibc 2.38), en session X11. Wayland ne permet ni le raccourci global ni le placement de la fenêtre de dictée. Dans un terminal, le texte n'est pas collé tout seul : il reste dans le presse-papiers, Ctrl Maj V le colle.
 - Les fichiers audio en Opus, comme les messages vocaux WhatsApp, ne sont pas lus.
 
 ## Vérifications
