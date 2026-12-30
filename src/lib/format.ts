@@ -1,0 +1,19 @@
+export const formatSize = (bytes: number) => {
+  const mb = bytes / 1e6
+  return mb >= 1000
+    ? `${(mb / 1000).toLocaleString('fr-FR', { maximumFractionDigits: 2 })} Go`
+    : `${Math.max(1, Math.round(mb))} Mo`
+}
+
+/** « aujourd'hui, 14:32 » ou « 14 déc., 18:02 ». `at` est une heure locale ISO sans fuseau. */
+export const formatMoment = (at: string, now = new Date()) => {
+  const date = new Date(at)
+  const day =
+    date.toDateString() === now.toDateString()
+      ? "aujourd'hui"
+      : date.toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' })
+  return `${day}, ${date.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })}`
+}
+
+export const plural = (count: number, one: string, many = `${one}s`) =>
+  `${count.toLocaleString('fr-FR')} ${count > 1 ? many : one}`
