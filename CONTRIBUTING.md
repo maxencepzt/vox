@@ -48,7 +48,7 @@ Exemple complet, quand on dicte « je prends dix minutes de retard » dans Mail 
 4. Mets à jour la page de `docs/` concernée, dans la même PR.
 5. Ouvre la PR vers `main`, un seul thème par PR.
 
-`main` est protégée : tout passe par une PR, personne n'y pousse directement. Quand les contrôles GitHub sont verts, toute personne qui a l'accès en écriture peut fusionner, sa propre PR comprise. Demande une relecture si un choix te paraît discutable. Le contrôle SonarCloud ne compte pas.
+`main` est protégée : tout passe par une PR, personne n'y pousse directement. Quand les contrôles GitHub sont verts, toute personne qui a l'accès en écriture peut fusionner, sa propre PR comprise. GitHub supprime la branche dès qu'elle est fusionnée ; supprime aussi ta copie locale avec `git branch -d <branche>`. Demande une relecture si un choix te paraît discutable. Le contrôle SonarCloud ne compte pas.
 
 ### Écrire la description d'une PR
 
