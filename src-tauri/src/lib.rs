@@ -14,6 +14,7 @@ mod shortcut;
 mod state;
 mod target;
 mod text;
+mod tray;
 
 use state::{AppState, state};
 use tauri::Manager;
@@ -30,6 +31,7 @@ pub fn run() {
             overlay::create(app.handle())?;
             dictation::start(app.handle());
             files::start(app.handle())?;
+            tray::create(app.handle())?;
             let wanted = state(app).settings().shortcut;
             if let Err(e) = shortcut::replace(app.handle(), &wanted) {
                 eprintln!("{e}");

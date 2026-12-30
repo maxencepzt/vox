@@ -12,8 +12,8 @@ pub const RATE: usize = 16_000;
 
 #[derive(Serialize)]
 pub struct Microphone {
-    id: String,
-    name: String,
+    pub id: String,
+    pub name: String,
 }
 
 pub fn microphones() -> Vec<Microphone> {

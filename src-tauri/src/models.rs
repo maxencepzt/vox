@@ -38,6 +38,7 @@ const fn text(name: &'static str, size: u64) -> RemoteFile {
 
 pub struct Entry {
     pub id: &'static str,
+    pub name: &'static str,
     pub kind: Kind,
     /// Dépôt et révision figés : le fichier reçu est toujours celui qui a été testé.
     repo: &'static str,
@@ -51,6 +52,7 @@ const WHISPER_REV: &str = "5359861c739e955e79d9a303bcbc70fb988958b1";
 pub const CATALOG: &[Entry] = &[
     Entry {
         id: "parakeet-v3",
+        name: "Parakeet V3",
         kind: Kind::Parakeet,
         repo: "istupakov/parakeet-tdt-0.6b-v3-onnx",
         revision: "14bad591109f9512ad41f964d38c55b3c5d4a67e",
@@ -71,6 +73,7 @@ pub const CATALOG: &[Entry] = &[
     },
     Entry {
         id: "cohere",
+        name: "Cohere Transcribe",
         kind: Kind::Cohere,
         repo: "cstr/cohere-transcribe-onnx-int4",
         revision: "2c870f89692c61348481884eb6e1222ec3ba25c9",
@@ -100,6 +103,7 @@ pub const CATALOG: &[Entry] = &[
     },
     Entry {
         id: "whisper-turbo",
+        name: "Whisper Large v3 Turbo",
         kind: Kind::Whisper,
         repo: WHISPER_REPO,
         revision: WHISPER_REV,
@@ -111,6 +115,7 @@ pub const CATALOG: &[Entry] = &[
     },
     Entry {
         id: "whisper-turbo-q5",
+        name: "Whisper Large v3 Turbo, allégé",
         kind: Kind::Whisper,
         repo: WHISPER_REPO,
         revision: WHISPER_REV,
@@ -122,6 +127,7 @@ pub const CATALOG: &[Entry] = &[
     },
     Entry {
         id: "whisper-small",
+        name: "Whisper Small",
         kind: Kind::Whisper,
         repo: WHISPER_REPO,
         revision: WHISPER_REV,
@@ -133,6 +139,7 @@ pub const CATALOG: &[Entry] = &[
     },
     Entry {
         id: "whisper-tiny",
+        name: "Whisper Tiny",
         kind: Kind::Whisper,
         repo: WHISPER_REPO,
         revision: WHISPER_REV,
@@ -152,6 +159,12 @@ pub struct Installed {
     pub size: u64,
     /// Nom du fichier d'origine pour un modèle importé, rien pour un modèle du catalogue.
     pub imported: Option<String>,
+}
+
+impl Installed {
+    pub fn name(&self) -> &str {
+        self.imported.as_deref().or(Store::entry(&self.id).map(|e| e.name)).unwrap_or(&self.id)
+    }
 }
 
 #[derive(Debug, PartialEq)]

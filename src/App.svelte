@@ -42,6 +42,7 @@
   theme.apply()
   void settings.load()
   void models.load()
+  void listen('settings', settings.load)
   void listen<string>('open-screen', ({ payload }) => {
     if (payload in SCREENS) screen = payload as ScreenId
   })

@@ -42,16 +42,16 @@ pub struct Phrase {
 
 #[derive(Deserialize, Default)]
 pub struct PhraseQuery {
-    search: String,
-    app: Option<String>,
-    exclude: Vec<String>,
-    limit: u32,
-    offset: u32,
+    pub search: String,
+    pub app: Option<String>,
+    pub exclude: Vec<String>,
+    pub limit: u32,
+    pub offset: u32,
 }
 
 #[derive(Serialize)]
 pub struct Phrases {
-    phrases: Vec<Phrase>,
+    pub phrases: Vec<Phrase>,
     total: u32,
 }
 
