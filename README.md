@@ -23,13 +23,13 @@ Sous Linux, installe aussi les paquets listés dans `.github/workflows/ci.yml`.
 1. Écran Modèles : télécharge Parakeet V3 (660 Mo), le plus rapide en français.
 2. Appuie sur ⌥ Espace (Ctrl Maj Espace ailleurs que sur macOS), parle, puis appuie encore. Ou garde les touches enfoncées et relâche à la fin. Sur macOS, le raccourci peut se passer de lettre, comme ⌃ ⌥ ⌘.
 3. Le texte se colle dans le champ actif et la petite fenêtre se ferme. Sans champ, elle reste : glisse-la là où tu veux le texte.
-4. À la première dictée, macOS demande le micro, puis l'accès Accessibilité pour coller. Sans lui, Vox copie seulement le texte et te le dit.
+4. Sur macOS, Vox demande au lancement les deux accès dont il a besoin : le micro, et Accessibilité pour coller. Sans le second, il copie seulement le texte et te le dit.
 
 Fermer la fenêtre laisse Vox écouter le raccourci. On quitte depuis son icône, dans la barre des menus ou la zone de notification.
 
 ## Limites connues
 
-- **macOS** : l'app n'est pas signée avec un compte Apple. Après une reconstruction, macOS peut redemander l'autorisation Accessibilité : retire Vox de la liste, puis ajoute-la de nouveau.
+- **macOS** : l'app n'est pas signée avec un compte Apple. Après une reconstruction, macOS oublie l'autorisation Accessibilité : Vox la redemande au lancement.
 - **Windows** : sans signature, SmartScreen affiche un avertissement à l'installation.
 - **Linux** : Ubuntu 24.04 ou équivalent (glibc 2.38), en session X11. Wayland ne permet ni le raccourci global ni le placement de la fenêtre de dictée. Dans un terminal, le texte n'est pas collé tout seul : il reste dans le presse-papiers, Ctrl Maj V le colle.
 - Les fichiers audio en Opus, comme les messages vocaux WhatsApp, ne sont pas lus.

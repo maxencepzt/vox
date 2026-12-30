@@ -35,7 +35,7 @@
   /** Durée plus courte, à confirmer : elle efface tout de suite les phrases trop vieilles. */
   let shorter = $state<number | null>(null)
 
-  const refresh = async () => (canPaste = (await attempt(api.canPaste(false))) ?? true)
+  const refresh = async () => (canPaste = (await attempt(api.permissions()))?.paste ?? true)
   void refresh()
   void attempt(api.microphones()).then((found) => (microphones = found ?? []))
 
@@ -102,7 +102,7 @@
             macOS doit autoriser Vox dans Accessibilité. En attendant, le texte est seulement copié.
           </span>
         </span>
-        <button class="btn" onclick={() => attempt(api.canPaste(true))}>Autoriser…</button>
+        <button class="btn" onclick={() => attempt(api.askPermission('paste'))}>Autoriser…</button>
       </div>
     {/if}
     <div class="row">

@@ -10,10 +10,6 @@ use enigo::{
 use serde::Serialize;
 use std::{mem::replace, path::Path, thread::sleep, time::Duration};
 
-/// Le même que dans `tauri.conf.json`.
-#[cfg(target_os = "macos")]
-const IDENTIFIER: &str = "fr.maxencepzt.vox";
-
 #[derive(Serialize, Clone)]
 pub struct ActiveApp {
     pub name: String,
@@ -39,23 +35,9 @@ fn icon(path: &Path) -> Option<String> {
     Some(format!("data:image/png;base64,{}", BASE64_STANDARD.encode(bytes)))
 }
 
-fn keyboard(ask: bool) -> Result<Enigo, String> {
+/// `ask` ouvre la demande de macOS si l'autorisation manque.
+pub fn keyboard(ask: bool) -> Result<Enigo, String> {
     Enigo::new(&Settings { open_prompt_to_get_permissions: ask, ..Settings::default() }).map_err(|e| e.to_string())
-}
-
-/// macOS demande une autorisation pour écrire dans une autre app. `ask` ouvre sa fenêtre.
-pub fn can_paste(ask: bool) -> bool {
-    let allowed = keyboard(false).is_ok();
-    if allowed || !ask {
-        return allowed;
-    }
-    // L'accord donné à une version précédente ne vaut plus, mais empêche macOS de reposer la question.
-    #[cfg(target_os = "macos")]
-    if let Err(e) = std::process::Command::new("/usr/bin/tccutil").args(["reset", "Accessibility", IDENTIFIER]).status()
-    {
-        eprintln!("autorisation : {e}");
-    }
-    keyboard(true).is_ok()
 }
 
 enum Before {
@@ -159,13 +141,4 @@ fn press_paste(keyboard: &mut Enigo) -> enigo::InputResult<()> {
     let pressed = keyboard.key(v, Click);
     keyboard.key(command, Release)?;
     pressed
-}
-
-#[cfg(all(test, target_os = "macos"))]
-mod tests {
-    #[test]
-    fn only_the_permission_of_vox_is_reset() {
-        let config: serde_json::Value = serde_json::from_str(include_str!("../tauri.conf.json")).unwrap();
-        assert_eq!(config["identifier"], super::IDENTIFIER);
-    }
 }

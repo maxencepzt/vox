@@ -42,6 +42,11 @@ export interface DictationEvent {
   screen?: string
 }
 
+export interface Permissions {
+  microphone: boolean
+  paste: boolean
+}
+
 export interface Microphone {
   id: string
   name: string
@@ -122,7 +127,9 @@ export const api = {
   hideOverlay: (seconds: number) => invoke<void>('hide_overlay', { seconds }),
   microphones: () => invoke<Microphone[]>('microphones'),
   pauseShortcut: (paused: boolean) => invoke<void>('pause_shortcut', { paused }),
-  canPaste: (ask: boolean) => invoke<boolean>('can_paste', { ask }),
+  permissions: () => invoke<Permissions>('permissions'),
+  /** Ouvre la demande de macOS, sans attendre la réponse. */
+  askPermission: (permission: keyof Permissions) => invoke<void>('ask_permission', { permission }),
   /** Des plus anciennes aux plus récentes. */
   stats: () => invoke<{ dictations: DictationStat[]; fillers: FillerCount[] }>('stats'),
   /** Des plus récentes aux plus anciennes. */
