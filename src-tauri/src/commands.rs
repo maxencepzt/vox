@@ -4,6 +4,7 @@ use crate::{
     audio::{self, Microphone},
     db::{self, NetworkEntry},
     dictation::{Dictation, Order},
+    history::{self, Phrase, PhraseQuery, Phrases, Stats},
     models::{DownloadError, HOST, Installed, Store},
     settings::{self, Settings},
     shortcut,
@@ -35,7 +36,11 @@ pub fn save_settings(app: AppHandle, state: State<AppState>, settings: Settings)
             cancel.store(true, Ordering::Relaxed);
         }
     }
-    db::set(&state.db(), settings::KEY, &settings).map_err(said("Réglage non enregistré"))
+    let db = state.db();
+    db::set(&db, settings::KEY, &settings).map_err(said("Réglage non enregistré"))?;
+    history::forget_old(&db, settings.keep_days).map_err(said("Historique inchangé"))?;
+    let _ = app.emit("phrases", ());
+    Ok(())
 }
 
 #[tauri::command]
@@ -160,4 +165,37 @@ pub fn open_screen(app: AppHandle, screen: String) {
         let _ = window.show().and_then(|()| window.unminimize()).and_then(|()| window.set_focus());
         let _ = window.emit("open-screen", screen);
     }
+}
+
+#[tauri::command]
+pub fn phrases(state: State<AppState>, query: PhraseQuery) -> Answer<Phrases> {
+    history::phrases(&state.db(), &query).map_err(said("Historique illisible"))
+}
+
+#[tauri::command]
+pub fn delete_phrase(app: AppHandle, state: State<AppState>, id: i64) -> Answer<()> {
+    history::forget(&state.db(), id).map_err(said("Suppression impossible"))?;
+    app.emit("phrases", ()).map_err(said("Suppression impossible"))
+}
+
+#[tauri::command]
+pub fn restore_phrase(app: AppHandle, state: State<AppState>, phrase: Phrase) -> Answer<()> {
+    history::restore(&state.db(), &phrase).map_err(said("Phrase perdue"))?;
+    app.emit("phrases", ()).map_err(said("Phrase perdue"))
+}
+
+#[tauri::command]
+pub fn clear_history(app: AppHandle, state: State<AppState>) -> Answer<()> {
+    history::forget_all(&state.db()).map_err(said("Historique non effacé"))?;
+    app.emit("phrases", ()).map_err(said("Historique non effacé"))
+}
+
+#[tauri::command]
+pub fn stats(state: State<AppState>) -> Answer<Stats> {
+    history::stats(&state.db()).map_err(said("Statistiques illisibles"))
+}
+
+#[tauri::command]
+pub fn app_icon(state: State<AppState>, app: String) -> Answer<Option<String>> {
+    history::app_icon(&state.db(), &app).map_err(said("Icône illisible"))
 }

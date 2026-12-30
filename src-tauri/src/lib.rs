@@ -3,6 +3,7 @@ mod commands;
 mod db;
 mod dictation;
 mod engine;
+mod history;
 mod models;
 mod overlay;
 mod settings;
@@ -21,6 +22,8 @@ pub fn run() {
         .setup(|app| {
             let dir = app.path().app_local_data_dir()?;
             app.manage(AppState::open(&dir)?);
+            let keep = state(app).settings().keep_days;
+            history::forget_old(&state(app).db(), keep)?;
             overlay::create(app.handle())?;
             dictation::start(app.handle());
             let wanted = state(app).settings().shortcut;
@@ -39,6 +42,12 @@ pub fn run() {
             commands::delete_model,
             commands::import_model,
             commands::toggle_dictation,
+            commands::phrases,
+            commands::delete_phrase,
+            commands::restore_phrase,
+            commands::clear_history,
+            commands::stats,
+            commands::app_icon,
             commands::copy_text,
             commands::microphones,
             commands::pause_shortcut,

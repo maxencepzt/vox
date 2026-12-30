@@ -1,18 +1,34 @@
-//! Base SQLite locale : réglages, modèles téléchargés et, plus tard, dictées.
+//! Base SQLite locale : réglages, journal réseau et historique.
 
+use crate::history;
 use rusqlite::{Connection, OptionalExtension, params};
 use serde::{Serialize, de::DeserializeOwned};
 use std::path::Path;
 
-const MIGRATIONS: &[&str] = &["
+const MIGRATIONS: &[&str] = &[
+    "
     CREATE TABLE settings (key TEXT PRIMARY KEY, value TEXT NOT NULL);
     CREATE TABLE connections (id INTEGER PRIMARY KEY, at TEXT NOT NULL, host TEXT NOT NULL, what TEXT NOT NULL);
-"];
+",
+    "
+    CREATE TABLE apps (name TEXT PRIMARY KEY, icon TEXT);
+    CREATE TABLE dictations (
+        id INTEGER PRIMARY KEY, at TEXT NOT NULL, app TEXT, words INTEGER NOT NULL, seconds REAL NOT NULL
+    );
+    CREATE TABLE phrases (
+        id INTEGER PRIMARY KEY AUTOINCREMENT, at TEXT NOT NULL, app TEXT, text TEXT NOT NULL, raw TEXT,
+        removed INTEGER NOT NULL, words INTEGER NOT NULL, seconds REAL NOT NULL, model TEXT NOT NULL
+    );
+    CREATE INDEX phrases_at ON phrases (at);
+",
+];
 
 pub fn open(path: &Path) -> rusqlite::Result<Connection> {
     let mut db = Connection::open(path)?;
     db.pragma_update(None, "journal_mode", "WAL")?;
-    db.pragma_update(None, "foreign_keys", true)?;
+    // Une phrase effacée doit l'être aussi dans le fichier.
+    db.pragma_update_and_check(None, "secure_delete", true, |_| Ok(()))?;
+    history::prepare(&db)?;
     let done: u32 = db.pragma_query_value(None, "user_version", |r| r.get(0))?;
     for (i, sql) in MIGRATIONS.iter().enumerate().skip(done as usize) {
         let tx = db.transaction()?;
