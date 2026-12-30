@@ -10,10 +10,12 @@
     "tauri": "tauri",
     "format": "prettier --write .",
     "lint": "prettier --check . && knip",
-    "check": "svelte-check --tsconfig ./tsconfig.json --fail-on-warnings"
+    "check": "svelte-check --tsconfig ./tsconfig.json --fail-on-warnings",
+    "test": "vitest run"
   },
   "dependencies": {
-    "@fontsource-variable/host-grotesk": "^6.0.0"
+    "@fontsource-variable/host-grotesk": "^6.0.0",
+    "@tauri-apps/api": "^2.13.0"
   },
   "devDependencies": {
     "@sveltejs/vite-plugin-svelte": "^7.4.0",
@@ -24,6 +26,7 @@
     "svelte": "^5.63.0",
     "svelte-check": "^4.8.2",
     "typescript": "^6.0.3",
-    "vite": "^8.4.6"
+    "vite": "^8.4.6",
+    "vitest": "^5.1.2"
   }
 }

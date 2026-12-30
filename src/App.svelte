@@ -1,17 +1,29 @@
 <script lang="ts">
   import Icon, { type IconName } from './lib/Icon.svelte'
+  import { plural } from './lib/format'
+  import { models } from './lib/models.svelte'
+  import { settings } from './lib/settings.svelte'
   import { theme } from './lib/theme.svelte'
+  import { toast } from './lib/toast.svelte'
   import Home from './screens/Home.svelte'
+  import Models from './screens/Models.svelte'
+  import Settings from './screens/Settings.svelte'
 
   const mac = navigator.userAgent.includes('Mac')
 
   const SCREENS = {
     home: { label: 'Accueil', icon: 'home', component: Home },
+    models: { label: 'Modèles', icon: 'models', component: Models },
+    settings: { label: 'Réglages', icon: 'settings', component: Settings },
   } satisfies Record<string, { label: string; icon: IconName; component: unknown }>
   type ScreenId = keyof typeof SCREENS
 
   let screen = $state<ScreenId>('home')
   let Screen = $derived(SCREENS[screen].component)
+  let running = $derived(Object.keys(models.downloads).length)
+
+  void settings.load()
+  void models.load()
 </script>
 
 <div class={['shell', { mac }]}>
@@ -29,6 +41,12 @@
       {/each}
     </nav>
     <div class="foot">
+      <button class="item network" onclick={() => (screen = 'settings')}>
+        <strong>
+          {running ? 'Téléchargement' : settings.current.offline ? 'Hors ligne' : 'Réseau autorisé'}
+        </strong>
+        <span>{plural(running, 'connexion')}</span>
+      </button>
       <button
         class="item square"
         aria-label={theme.current === 'light' ? 'Passer au thème sombre' : 'Passer au thème clair'}
@@ -42,10 +60,15 @@
   {#key screen}
     <main><Screen /></main>
   {/key}
+
+  <div class="toast" role="status">
+    {#if toast.message}<div>{toast.message}</div>{/if}
+  </div>
 </div>
 
 <style>
   .shell {
+    position: relative;
     display: flex;
     height: 100vh;
   }
@@ -109,14 +132,40 @@
   .foot {
     margin-top: auto;
     display: flex;
-    justify-content: flex-end;
     align-items: center;
     gap: 2px;
+  }
+  .network {
+    flex: 1;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0;
+    padding: 8px 10px;
+    font-size: 13px;
+  }
+  .network strong {
+    color: #fff;
   }
   main {
     flex: 1;
     min-width: 0;
     overflow-y: auto;
     padding: 20px 24px 28px;
+  }
+  .toast {
+    position: absolute;
+    inset: auto 0 26px;
+    display: flex;
+    justify-content: center;
+    pointer-events: none;
+  }
+  .toast div {
+    max-width: 80%;
+    padding: 12px 16px;
+    border: 1px solid #3b6656;
+    border-radius: 12px;
+    background: #103d2e;
+    color: #fff;
+    font-weight: 500;
   }
 </style>
