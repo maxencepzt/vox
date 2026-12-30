@@ -50,9 +50,28 @@ pub fn count_words(text: &str) -> usize {
     text.split_whitespace().filter(|w| w.chars().any(char::is_alphanumeric)).count()
 }
 
+/// Tics de langage comptés sur l'accueil.
+const FILLERS: [&str; 8] = ["euh", "du coup", "en fait", "genre", "voilà", "bref", "en gros", "tu vois"];
+
+/// Les tics présents dans un texte, et combien de fois.
+pub fn fillers(text: &str) -> Vec<(&'static str, u32)> {
+    let keys: Vec<String> = text.split_whitespace().map(key).filter(|k| !k.is_empty()).collect();
+    let count = |filler: &str| {
+        let pattern: Vec<&str> = filler.split(' ').collect();
+        keys.windows(pattern.len()).filter(|w| *w == pattern).count() as u32
+    };
+    FILLERS.iter().map(|f| (*f, count(f))).filter(|(_, n)| *n > 0).collect()
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn fillers_are_counted_as_whole_words() {
+        let text = "Euh, du coup on part. Du coup, voilà ! Le coup du genre humain, général.";
+        assert_eq!(fillers(text), [("euh", 1), ("du coup", 2), ("genre", 1), ("voilà", 1)]);
+    }
 
     #[test]
     fn a_looping_sentence_is_kept_once() {
