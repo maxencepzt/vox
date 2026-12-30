@@ -12,6 +12,8 @@ let current = $state<Settings>({
   language: 'fr',
   collapseLoops: true,
   keepDays: 30,
+  words: [],
+  replacements: [],
 })
 
 export const settings = {

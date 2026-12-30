@@ -2,6 +2,7 @@ mod audio;
 mod commands;
 mod db;
 mod dictation;
+mod dictionary;
 mod engine;
 mod history;
 mod models;

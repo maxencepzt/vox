@@ -9,6 +9,7 @@
   import { settings } from './lib/settings.svelte'
   import { theme } from './lib/theme.svelte'
   import { toast } from './lib/toast.svelte'
+  import Dictionary from './screens/Dictionary.svelte'
   import History from './screens/History.svelte'
   import Home from './screens/Home.svelte'
   import Models from './screens/Models.svelte'
@@ -18,6 +19,7 @@
     home: { label: 'Accueil', icon: 'home', component: Home },
     history: { label: 'Historique', icon: 'history', component: History },
     models: { label: 'Modèles', icon: 'models', component: Models },
+    dictionary: { label: 'Dictionnaire', icon: 'dictionary', component: Dictionary },
     settings: { label: 'Réglages', icon: 'settings', component: Settings },
   } satisfies Record<string, { label: string; icon: IconName; component: unknown }>
   type ScreenId = keyof typeof SCREENS

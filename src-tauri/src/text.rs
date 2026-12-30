@@ -3,7 +3,8 @@
 /// Plus longue suite de mots reconnue comme une boucle.
 const LONGEST_LOOP: usize = 40;
 
-fn key(word: &str) -> String {
+/// Un mot réduit à ses lettres et chiffres, en minuscules, pour comparer.
+pub fn key(word: &str) -> String {
     word.chars().filter(|c| c.is_alphanumeric()).flat_map(char::to_lowercase).collect()
 }
 

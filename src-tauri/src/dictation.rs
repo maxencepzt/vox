@@ -3,6 +3,7 @@
 
 use crate::{
     audio::{self, Recording},
+    dictionary,
     history::{self, Phrase},
     overlay::{self, View},
     settings::Settings,
@@ -171,6 +172,7 @@ fn finish(app: &AppHandle, session: Session, paster: Option<&mut Paster>) -> Res
     let raw =
         state(app).engine().transcribe(&samples, settings.language.as_deref()).map_err(|e| engine(e.to_string()))?;
     let (text, removed) = if settings.collapse_loops { text::collapse_loops(&raw) } else { (raw.clone(), 0) };
+    let text = dictionary::replace(&dictionary::correct(&text, &settings.words), &settings.replacements);
     if text.is_empty() {
         let hint = "Parle un peu plus près du micro.".into();
         return Err(Failure { message: "Rien entendu", hint, screen: "settings" });

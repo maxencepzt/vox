@@ -13,6 +13,13 @@ export interface Settings {
   collapseLoops: boolean
   /** 0 : ne rien garder. Vide : tout garder. */
   keepDays: number | null
+  words: string[]
+  replacements: Replacement[]
+}
+
+interface Replacement {
+  from: string
+  to: string
 }
 
 export type Display = 'panel' | 'notch' | 'capsule'
