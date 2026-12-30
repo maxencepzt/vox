@@ -12,6 +12,9 @@
     "lint": "prettier --check . && knip",
     "check": "svelte-check --tsconfig ./tsconfig.json --fail-on-warnings"
   },
+  "dependencies": {
+    "@fontsource-variable/host-grotesk": "^6.0.0"
+  },
   "devDependencies": {
     "@sveltejs/vite-plugin-svelte": "^7.4.0",
     "@tauri-apps/cli": "^2.13.1",
