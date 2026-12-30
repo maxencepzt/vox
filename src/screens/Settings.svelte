@@ -367,24 +367,6 @@
   .speed {
     width: 84px;
   }
-  .segments {
-    display: flex;
-    gap: 2px;
-    padding: 3px;
-    border-radius: 10px;
-    background: var(--side);
-  }
-  .segments button {
-    height: 30px;
-    padding: 0 13px;
-    border-radius: 7px;
-    color: var(--mute);
-  }
-  .segments [aria-pressed='true'] {
-    background: var(--card);
-    color: var(--text);
-    font-weight: 600;
-  }
   fieldset {
     margin: 0;
     padding: 14px 0 18px;
@@ -420,7 +402,8 @@
     height: 132px;
     border-radius: 14px;
     overflow: hidden;
-    background: var(--r1);
+    background: linear-gradient(180deg, #cfe3d8, #b4d3c3);
+    box-shadow: inset 0 1px 3px rgb(var(--shade) / 20%);
     cursor: pointer;
   }
   .displays input:checked + .preview {

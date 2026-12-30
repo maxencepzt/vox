@@ -46,7 +46,7 @@
 <div class={['place', { top: view.display === 'notch' }]}>
   {#if view.state !== 'idle'}
     <!-- Au clavier, le même texte se colle : il est aussi dans le presse-papiers. -->
-    <div class={{ movable }} role="group" draggable={movable} {ondragstart} {ondragend}>
+    <div class={['appear', { movable }]} role="group" draggable={movable} {ondragstart} {ondragend}>
       <Pill
         {...view}
         state={view.state}
@@ -80,8 +80,25 @@
     box-sizing: border-box;
     padding-bottom: 26px;
   }
+  .appear {
+    animation: appear 0.32s cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+  .top .appear {
+    animation: none;
+  }
   .movable {
     cursor: grab;
+  }
+  @keyframes appear {
+    from {
+      opacity: 0;
+      transform: translateY(10px) scale(0.96);
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .appear {
+      animation: none;
+    }
   }
   .top {
     align-items: flex-start;

@@ -41,7 +41,7 @@
         ? `, ${formatSize(disk)}`
         : ''}
     </span>
-    <button class="btn import" onclick={models.import}>Importer un modèle…</button>
+    <button class="btn" onclick={models.import}>Importer un modèle…</button>
   </header>
 
   <div class="card table">
@@ -146,9 +146,6 @@
   }
   h1 {
     margin-right: auto;
-  }
-  .import {
-    background: var(--card);
   }
   .table {
     overflow-x: auto;

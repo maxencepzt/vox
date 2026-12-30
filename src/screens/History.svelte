@@ -199,7 +199,7 @@
 </div>
 
 {#snippet loop(phrase: Phrase, open: boolean)}
-  <div class="loop">
+  <div class="loop well">
     <div class="cut">
       <span>
         Boucle coupée, {plural(phrase.removed, 'répétition retirée', 'répétitions retirées')}
@@ -242,7 +242,6 @@
   }
   .empty .btn {
     margin-top: 14px;
-    background: var(--card);
     color: var(--text);
   }
   .day {
@@ -279,8 +278,6 @@
   .loop {
     margin-top: 10px;
     padding: 8px 8px 8px 14px;
-    border-radius: 10px;
-    background: var(--soft);
   }
   .cut {
     display: flex;
@@ -291,7 +288,6 @@
   }
   .cut .btn {
     height: 30px;
-    background: var(--card);
   }
   .loop p {
     margin: 6px 6px 6px 0;
@@ -299,6 +295,5 @@
   }
   .more {
     align-self: center;
-    background: var(--card);
   }
 </style>

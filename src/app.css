@@ -1,12 +1,13 @@
 :root {
   --bg: #e7ece8;
-  --side: #d8e0da;
-  --nav: #103d2e;
+  --nav-top: #17513d;
+  --nav: #0e3728;
+  --nav-low: #0c3124;
   --nav-text: #c3d6cc;
   --card: #ffffff;
   --text: #13211b;
-  --mute: #53625a;
-  --line: #dde4df;
+  --mute: #43524a;
+  --line: rgb(16 61 46 / 13%);
   --field: #ffffff;
   --soft: #edf1ee;
   --data: #12734f;
@@ -20,18 +21,33 @@
   --r2: #7dbf9f;
   --r3: #2f8f65;
   --r4: #0d5338;
-  --sel: #e3f1ea;
+  --sel: rgb(47 143 101 / 15%);
+  /* Relief : une seule lumière, qui vient d'en haut. */
+  --sky: #f4f7f5;
+  --raised: #ffffff;
+  --well: #dae2dd;
+  --fade: linear-gradient(180deg, transparent 30%, rgb(10 40 29 / 14%));
+  --shade: 10 40 29;
+  --edge: rgb(10 40 29 / 9%);
+  --lit: #ffffff;
+  --shadow:
+    0 0 0 1px var(--edge), 0 1px 1px rgb(var(--shade) / 6%), 0 3px 6px -2px rgb(var(--shade) / 9%),
+    0 14px 26px -10px rgb(var(--shade) / 15%), 0 32px 48px -28px rgb(var(--shade) / 20%);
+  --shadow-small:
+    inset 0 1px 0 var(--lit), 0 0 0 1px var(--edge), 0 1px 2px rgb(var(--shade) / 12%),
+    0 3px 6px -2px rgb(var(--shade) / 16%);
   color-scheme: light;
 }
 
 :root[data-theme='dark'] {
   --bg: #161817;
-  --side: #303432;
-  --nav: #0d2d22;
+  --nav-top: #113c2d;
+  --nav: #0b271d;
+  --nav-low: #0b271d;
   --card: #222524;
   --text: #f2f5f3;
-  --mute: #a9b3ae;
-  --line: #363b38;
+  --mute: #b7c1bc;
+  --line: rgb(255 255 255 / 10%);
   --field: #1a1d1b;
   --soft: #2d3130;
   --data: #4cc792;
@@ -45,7 +61,14 @@
   --r2: #2c8462;
   --r3: #43b384;
   --r4: #86ebc0;
-  --sel: #1e3a2f;
+  --sel: rgb(76 199 146 / 16%);
+  --sky: #212624;
+  --raised: #363d3a;
+  --well: #111413;
+  --shade: 0 0 0;
+  --edge: rgb(255 255 255 / 5.5%);
+  --lit: rgb(255 255 255 / 9%);
+  --shadow: 0 0 0 1px var(--edge), 0 2px 4px rgb(0 0 0 / 30%), 0 16px 30px -10px rgb(0 0 0 / 55%);
   color-scheme: dark;
 }
 
@@ -103,6 +126,26 @@ h2 {
   font-weight: 600;
 }
 
+/* Le titre reste en haut, sur un voile flou de la couleur du fond : on ne le voit que si la page défile. */
+.page > header,
+.page > h1 {
+  position: sticky;
+  top: 0;
+  z-index: 6;
+}
+
+.page > header::before,
+.page > h1::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: -24px -100vw -18px;
+  background: color-mix(in srgb, var(--bg) 74%, transparent);
+  backdrop-filter: blur(22px);
+  mask: linear-gradient(#000 70%, transparent);
+  pointer-events: none;
+}
+
 strong {
   font-weight: 600;
 }
@@ -112,8 +155,96 @@ strong {
 }
 
 .card {
-  border-radius: 16px;
+  border-radius: 18px;
   background: var(--card);
+  box-shadow:
+    inset 0 1px 0 var(--lit),
+    var(--shadow);
+}
+
+/* Lumière douce qui suit la souris et gonfle pendant la dictée. */
+@property --light-x {
+  syntax: '<percentage>';
+  inherits: true;
+  initial-value: 20%;
+}
+
+@property --light-y {
+  syntax: '<percentage>';
+  inherits: true;
+  initial-value: 5%;
+}
+
+@property --light-size {
+  syntax: '<percentage>';
+  inherits: true;
+  initial-value: 118%;
+}
+
+.glow {
+  border-radius: 18px;
+  background:
+    radial-gradient(
+      103% 150% at 86% 112%,
+      rgb(236 139 176 / 62%),
+      rgb(236 139 176 / 53%) 20%,
+      rgb(236 139 176 / 39%) 35%,
+      rgb(236 139 176 / 24%) 50%,
+      rgb(236 139 176 / 12%) 65%,
+      rgb(236 139 176 / 5%) 80%,
+      rgb(236 139 176 / 0%)
+    ),
+    radial-gradient(
+      var(--light-size) calc(var(--light-size) * 1.4) at var(--light-x) var(--light-y),
+      rgb(255 223 236 / 100%),
+      rgb(255 223 236 / 87%) 20%,
+      rgb(255 223 236 / 66%) 35%,
+      rgb(255 223 236 / 43%) 50%,
+      rgb(255 223 236 / 24%) 65%,
+      rgb(255 223 236 / 12%) 80%,
+      rgb(255 223 236 / 0%)
+    ),
+    #f8b0cb;
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 55%),
+    var(--shadow);
+  color: #103d2e;
+  transition:
+    --light-x 0.6s ease-out,
+    --light-y 0.6s ease-out,
+    --light-size 0.6s ease-out;
+}
+
+.listening .glow {
+  --light-size: 160%;
+}
+
+.well,
+.segments {
+  border-radius: 10px;
+  background: var(--well);
+  box-shadow: inset 0 1px 2px rgb(var(--shade) / 16%);
+}
+
+.segments {
+  display: flex;
+  gap: 2px;
+  padding: 3px;
+}
+
+.segments button {
+  height: 30px;
+  padding: 0 13px;
+  border-radius: 7px;
+  color: var(--mute);
+  white-space: nowrap;
+}
+
+.segments [aria-pressed='true'] {
+  background: var(--raised);
+  box-shadow: var(--shadow-small);
+  color: var(--text);
+  font-weight: 600;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -135,12 +266,18 @@ strong {
   height: 34px;
   padding: 0 14px;
   border-radius: 9px;
-  background: var(--soft);
+  background: var(--raised);
+  box-shadow: var(--shadow-small);
   font-weight: 500;
+  transition: transform 0.14s cubic-bezier(0.2, 0, 0, 1);
 }
 
 .btn:hover {
-  background: var(--line);
+  background: color-mix(in srgb, var(--raised), var(--text) 4%);
+}
+
+.btn:active {
+  transform: scale(0.97);
 }
 
 .link {
@@ -165,6 +302,7 @@ strong {
   height: 26px;
   border-radius: 13px;
   background: var(--grey);
+  box-shadow: inset 0 1px 3px rgb(0 0 0 / 26%);
 }
 
 .switch::after {
@@ -176,6 +314,9 @@ strong {
   height: 20px;
   border-radius: 10px;
   background: #fff;
+  box-shadow:
+    0 1px 2px rgb(0 0 0 / 22%),
+    0 2px 5px rgb(0 0 0 / 20%);
   transition: transform 0.16s;
 }
 
@@ -194,6 +335,7 @@ strong {
   border: 1px solid var(--grey);
   border-radius: 9px;
   background: var(--field);
+  box-shadow: inset 0 1px 2px rgb(var(--shade) / 12%);
 }
 
 select.field {

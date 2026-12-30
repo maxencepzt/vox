@@ -81,7 +81,7 @@
 
   <div class="columns">
     <div class="left">
-      <button class={['drop', { hovering }]} onclick={() => attempt(api.pickFiles())}>
+      <button class={['drop glow', { hovering }]} onclick={() => attempt(api.pickFiles())}>
         <Icon name="upload" size={40} weight={1.5} />
         <span class="title">Dépose un audio ou une vidéo</span>
         <span>ou clique pour choisir. MP3, M4A, WAV, FLAC, OGG, MP4, MOV, MKV.</span>
@@ -206,13 +206,10 @@
     align-items: flex-start;
     min-height: 200px;
     padding: 20px 22px;
-    border-radius: 16px;
-    background: var(--pink);
-    color: var(--on-pink);
     text-align: left;
   }
   .hovering {
-    box-shadow: inset 0 0 0 3px var(--on-pink);
+    box-shadow: inset 0 0 0 3px #103d2e;
   }
   .title {
     margin-top: auto;
