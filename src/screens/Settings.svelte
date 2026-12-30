@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { onDestroy } from 'svelte'
   import { api, type Connection, type Display, type Microphone } from '../lib/api'
   import { formatMoment, plural } from '../lib/format'
   import { models } from '../lib/models.svelte'
@@ -53,6 +54,7 @@
     recording = on
     void attempt(api.pauseShortcut(on))
   }
+  onDestroy(() => recording && record(false))
 
   async function onkeydown(event: KeyboardEvent) {
     if (!recording) return
@@ -101,9 +103,15 @@
       </span>
       <button
         class="btn"
-        aria-label="Changer le raccourci, actuellement {settings.current.shortcutLabel}"
+        aria-label={recording
+          ? undefined
+          : `Changer le raccourci, actuellement ${settings.current.shortcutLabel}`}
         {onkeydown}
-        onclick={() => record(true)}
+        onclick={(e) => {
+          // WebKit ne donne pas le focus à un bouton cliqué, et sans lui les touches n'arrivent pas.
+          e.currentTarget.focus()
+          record(true)
+        }}
         onblur={() => recording && record(false)}
       >
         {recording ? 'À toi…' : settings.current.shortcutLabel}

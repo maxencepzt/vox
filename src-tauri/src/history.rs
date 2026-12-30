@@ -1,6 +1,6 @@
 //! Ce que Vox garde d'une dictée : ses chiffres, et sa phrase si l'utilisateur le veut bien.
 
-use crate::{target::ActiveApp, text};
+use crate::{db, target::ActiveApp, text};
 use rusqlite::{Connection, OptionalExtension, Row, functions::FunctionFlags, params};
 use serde::{Deserialize, Serialize};
 
@@ -127,12 +127,16 @@ fn insert(db: &Connection, id: Option<i64>, p: &Phrase) -> rusqlite::Result<()> 
 pub fn forget_old(db: &Connection, keep: Option<u32>) -> rusqlite::Result<()> {
     let Some(days) = keep else { return Ok(()) };
     let limit = now() - chrono::Duration::days(days.into());
-    db.execute("DELETE FROM phrases WHERE at < ?1", [limit.format("%FT%T").to_string()])?;
+    if db.execute("DELETE FROM phrases WHERE at < ?1", [limit.format("%FT%T").to_string()])? > 0 {
+        db::wipe_journal(db)?;
+    }
     Ok(())
 }
 
 pub fn forget(db: &Connection, id: i64) -> rusqlite::Result<()> {
-    db.execute("DELETE FROM phrases WHERE id = ?1", [id])?;
+    if db.execute("DELETE FROM phrases WHERE id = ?1", [id])? > 0 {
+        db::wipe_journal(db)?;
+    }
     Ok(())
 }
 
@@ -142,8 +146,7 @@ pub fn restore(db: &Connection, phrase: &Phrase) -> rusqlite::Result<()> {
 
 pub fn forget_all(db: &Connection) -> rusqlite::Result<()> {
     db.execute("DELETE FROM phrases", [])?;
-    // Le journal de SQLite garde sinon une copie des phrases effacées.
-    db.query_row("PRAGMA wal_checkpoint(TRUNCATE)", [], |_| Ok(()))
+    db::wipe_journal(db)
 }
 
 pub fn phrases(db: &Connection, query: &PhraseQuery) -> rusqlite::Result<Phrases> {
@@ -249,6 +252,25 @@ mod tests {
         assert_eq!(texts(&db, PhraseQuery::default()), ["Oups"]);
     }
 
+    fn on_disk(dir: &tempfile::TempDir, secret: &str) -> bool {
+        std::fs::read_dir(dir.path()).unwrap().any(|file| {
+            let bytes = std::fs::read(file.unwrap().path()).unwrap();
+            bytes.windows(secret.len()).any(|w| w == secret.as_bytes())
+        })
+    }
+
+    #[test]
+    fn a_forgotten_phrase_leaves_no_text_on_disk() {
+        let (dir, db) = db();
+        let old = Phrase { id: 1, at: "2020-01-01T10:00:00".into(), ..phrase(None, "phrase secrete") };
+        for erase in [|db: &Connection| forget(db, 1), |db: &Connection| forget_old(db, Some(7))] {
+            restore(&db, &old).unwrap();
+            assert!(on_disk(&dir, "phrase secrete"));
+            erase(&db).unwrap();
+            assert!(!on_disk(&dir, "phrase secrete"));
+        }
+    }
+
     #[test]
     fn erasing_the_history_keeps_the_numbers_and_leaves_no_text_on_disk() {
         let (dir, mut db) = db();
@@ -256,12 +278,8 @@ mod tests {
         record(&mut db, None, &phrase(Some("Mail"), "jamais gardee"), Some(0)).unwrap();
         forget_all(&db).unwrap();
         assert_eq!(stats(&db).unwrap().dictations.len(), 2);
-        for file in std::fs::read_dir(dir.path()).unwrap() {
-            let bytes = std::fs::read(file.unwrap().path()).unwrap();
-            for secret in [&b"phrase secrete"[..], b"jamais gardee"] {
-                assert!(!bytes.windows(secret.len()).any(|w| w == secret));
-            }
-        }
+        assert!(!on_disk(&dir, "phrase secrete"));
+        assert!(!on_disk(&dir, "jamais gardee"));
     }
 
     #[test]

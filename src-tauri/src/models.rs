@@ -9,10 +9,13 @@ use std::{
     sync::atomic::{AtomicBool, Ordering},
     time::Duration,
 };
+use ureq::{config::ConfigBuilder, typestate::AgentScope};
 
 pub const HOST: &str = "huggingface.co";
 /// Premiers octets d'un modèle whisper.cpp (`ggml` en petit-boutiste).
 const GGML_MAGIC: [u8; 4] = *b"lmgg";
+/// Dossiers d'import ou de suppression en cours : jamais listés, balayés au démarrage.
+const TEMP: &str = "tmp-";
 
 #[derive(Clone, Copy, PartialEq, Debug)]
 pub enum Kind {
@@ -187,6 +190,11 @@ pub struct Store {
 impl Store {
     pub fn new(root: PathBuf) -> std::io::Result<Self> {
         fs::create_dir_all(&root)?;
+        for dir in fs::read_dir(&root)?.flatten() {
+            if dir.file_name().to_string_lossy().starts_with(TEMP) {
+                let _ = fs::remove_dir_all(dir.path());
+            }
+        }
         Ok(Self { root })
     }
 
@@ -227,7 +235,16 @@ impl Store {
 
     pub fn remove(&self, id: &str) -> std::io::Result<()> {
         // `id` vient de l'interface : seul un modèle listé peut être supprimé.
-        if self.list().iter().any(|m| m.id == id) { fs::remove_dir_all(self.root.join(id)) } else { Ok(()) }
+        if !self.list().iter().any(|m| m.id == id) {
+            return Ok(());
+        }
+        // Renommé d'abord : un effacement à moitié fait ne laisse pas un modèle cassé dans la liste.
+        let trash = self.root.join(format!("{TEMP}trash-{id}"));
+        let _ = fs::remove_dir_all(&trash);
+        fs::rename(self.root.join(id), &trash)?;
+        // Ce qui résiste ici est effacé au prochain démarrage.
+        let _ = fs::remove_dir_all(&trash);
+        Ok(())
     }
 
     pub fn import(&self, source: &Path) -> Result<String, String> {
@@ -244,8 +261,15 @@ impl Store {
         if dir.exists() {
             return Err("Ce modèle est déjà importé".into());
         }
-        fs::create_dir(&dir).and_then(|()| fs::copy(source, dir.join("model.bin"))).map_err(|e| {
-            let _ = fs::remove_dir_all(&dir);
+        let temp = self.root.join(format!("{TEMP}{id}"));
+        if temp.exists() {
+            return Err("Ce modèle est déjà en cours d'import".into());
+        }
+        let copied = fs::create_dir(&temp)
+            .and_then(|()| fs::copy(source, temp.join("model.bin")))
+            .and_then(|_| fs::rename(&temp, &dir));
+        copied.map_err(|e| {
+            let _ = fs::remove_dir_all(&temp);
             format!("Copie impossible : {e}")
         })?;
         Ok(id)
@@ -261,12 +285,7 @@ impl Store {
     ) -> Result<(), DownloadError> {
         let part = self.root.join(format!("{}.part", entry.id));
         fs::create_dir_all(&part)?;
-        let agent: ureq::Agent = ureq::Agent::config_builder()
-            .https_only(true)
-            .timeout_connect(Some(Duration::from_secs(20)))
-            .timeout_recv_response(Some(Duration::from_secs(30)))
-            .build()
-            .into();
+        let agent = client(Duration::from_secs(30)).build().into();
         let mut before = 0;
         for f in entry.files {
             let url = format!("https://{HOST}/{}/resolve/{}/{}", entry.repo, entry.revision, f.name);
@@ -282,6 +301,15 @@ impl Store {
     pub fn discard_partial(&self, entry: &Entry) {
         let _ = fs::remove_dir_all(self.root.join(format!("{}.part", entry.id)));
     }
+}
+
+/// `stall` : silence toléré du serveur. Au-delà, le réseau est tenu pour coupé.
+fn client(stall: Duration) -> ConfigBuilder<AgentScope> {
+    ureq::Agent::config_builder()
+        .https_only(true)
+        .timeout_connect(Some(Duration::from_secs(20)))
+        .timeout_recv_response(Some(Duration::from_secs(30)))
+        .timeout_per_read(Some(stall))
 }
 
 fn fetch(
@@ -312,10 +340,12 @@ fn fetch(
         let mut body = response.into_body().into_reader();
         let mut buf = vec![0; 1 << 17];
         loop {
+            let read = body.read(&mut buf);
+            // Avant l'erreur éventuelle : une annulation pendant une coupure reste une annulation.
             if cancel.load(Ordering::Relaxed) {
                 return Err(DownloadError::Cancelled);
             }
-            let n = body.read(&mut buf)?;
+            let n = read?;
             if n == 0 {
                 break;
             }
@@ -405,6 +435,52 @@ mod tests {
         store.remove("../").unwrap();
         store.remove("../precieux").unwrap();
         assert!(dir.path().join("precieux").exists());
+    }
+
+    #[test]
+    fn leftovers_are_never_listed_and_swept_at_startup() {
+        let (dir, store) = store();
+        let source = dir.path().join("a.bin");
+        fs::write(&source, b"lmggreste").unwrap();
+        for leftover in ["tmp-import-a", "tmp-trash-import-a"] {
+            fs::create_dir(store.root.join(leftover)).unwrap();
+            fs::write(store.root.join(leftover).join("model.bin"), "x").unwrap();
+        }
+        let part = store.root.join("whisper-tiny.part");
+        fs::create_dir(&part).unwrap();
+        assert_eq!(store.list(), []);
+
+        let store = Store::new(store.root).unwrap();
+        assert!(part.exists(), "un téléchargement doit pouvoir reprendre");
+        let id = store.import(&source).unwrap();
+        store.remove(&id).unwrap();
+        assert_eq!(fs::read_dir(&store.root).unwrap().count(), 1);
+    }
+
+    #[test]
+    fn a_silent_server_stops_the_download_and_keeps_the_start() {
+        let server = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+        let url = format!("http://{}/f", server.local_addr().unwrap());
+        std::thread::spawn(move || {
+            let mut open = Vec::new();
+            for stream in server.incoming() {
+                let mut stream = stream.unwrap();
+                let _ = stream.read(&mut [0; 1024]).unwrap();
+                stream.write_all(b"HTTP/1.1 200 OK\r\nContent-Length: 9\r\n\r\nvox").unwrap();
+                // Gardée ouverte : le serveur se tait sans raccrocher.
+                open.push(stream);
+            }
+        });
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("f");
+        let agent = client(Duration::from_millis(200)).https_only(false).build().into();
+        let cancel = AtomicBool::new(false);
+        let stopped = fetch(&agent, &url, &text("f", 9), &path, &cancel, |_| ());
+        assert!(matches!(stopped, Err(DownloadError::Failed(_))));
+        assert_eq!(fs::read(&path).unwrap(), b"vox");
+
+        let stopped = fetch(&agent, &url, &text("f", 9), &path, &cancel, |_| cancel.store(true, Ordering::Relaxed));
+        assert_eq!(stopped, Err(DownloadError::Cancelled));
     }
 
     /// Test manuel : reprend un vrai téléchargement coupé au milieu, `cargo test -- --ignored`.

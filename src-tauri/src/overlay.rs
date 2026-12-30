@@ -51,6 +51,7 @@ struct Payload {
 }
 
 pub fn create(app: &AppHandle) -> tauri::Result<()> {
+    #[cfg_attr(not(target_os = "macos"), expect(unused_variables))]
     let window = WebviewWindowBuilder::new(app, LABEL, WebviewUrl::App("overlay.html".into()))
         .title("Vox, dictée en cours")
         .inner_size(SIZE.width, SIZE.height)
@@ -65,7 +66,6 @@ pub fn create(app: &AppHandle) -> tauri::Result<()> {
         .focused(false)
         .visible(false)
         .build()?;
-    window.set_ignore_cursor_events(true)?;
     #[cfg(target_os = "macos")]
     become_panel(&window)?;
     Ok(())
@@ -103,15 +103,19 @@ pub fn show(app: &AppHandle, view: View) {
     let display = state(app).settings().display;
     let _ = app.emit("dictation", Payload { view: view.clone(), display });
     let Some(window) = app.get_webview_window(LABEL) else { return };
-    // Les clics traversent la fenêtre, sauf quand elle montre un bouton.
     let clickable = matches!(view, View::Loop { .. } | View::Error { .. });
-    let _ = window.set_ignore_cursor_events(!clickable);
+    let idle = matches!(view, View::Idle);
     let _ = match view {
         View::Idle => window.hide(),
         // Placée au début seulement : elle ne doit pas changer d'écran avec la souris en route.
         View::Listening { .. } | View::Error { .. } => place(&window, display).and_then(|()| window.show()),
         _ => window.show(),
     };
+    // Les clics traversent la fenêtre, sauf quand elle montre un bouton.
+    // Après l'affichage : sous Linux, une fenêtre jamais montrée n'existe pas encore et l'appel fait planter l'app.
+    if !idle {
+        let _ = window.set_ignore_cursor_events(!clickable);
+    }
 }
 
 pub fn level(app: &AppHandle, level: f32) {

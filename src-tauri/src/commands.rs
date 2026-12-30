@@ -118,9 +118,13 @@ pub fn cancel_download(state: State<AppState>, id: String) {
 
 #[tauri::command]
 pub async fn delete_model(app: AppHandle, state: State<'_, AppState>, id: String) -> Answer<()> {
-    // Windows refuse d'effacer un fichier encore ouvert.
-    state.engine().unload(&id);
-    state.models.remove(&id).map_err(said("Suppression impossible"))?;
+    {
+        // Windows refuse d'effacer un fichier encore ouvert. Le verrou, gardé jusqu'au bout,
+        // empêche une transcription en cours de recharger le modèle entre-temps.
+        let mut engine = state.engine();
+        engine.unload(&id);
+        state.models.remove(&id).map_err(said("Suppression impossible"))?;
+    }
     tray::refresh(&app);
     Ok(())
 }
@@ -143,9 +147,10 @@ pub fn toggle_dictation(dictation: State<Dictation>, model: Option<String>) {
     dictation.send(Order::Button { model });
 }
 
-#[tauri::command]
-pub fn copy_text(dictation: State<Dictation>, text: String) {
-    dictation.send(Order::Copy(text));
+/// Répond quand le texte est vraiment dans le presse-papiers.
+#[tauri::command(async)]
+pub fn copy_text(dictation: State<Dictation>, text: String) -> Answer<()> {
+    dictation.copy(text)
 }
 
 #[tauri::command]

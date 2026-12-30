@@ -15,7 +15,11 @@ export const formatMoment = (at: string, now = new Date()) => {
   const day =
     date.toDateString() === now.toDateString()
       ? "aujourd'hui"
-      : date.toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' })
+      : date.toLocaleDateString('fr-FR', {
+          day: 'numeric',
+          month: 'short',
+          year: date.getFullYear() === now.getFullYear() ? undefined : 'numeric',
+        })
   return `${day}, ${formatTime(at)}`
 }
 

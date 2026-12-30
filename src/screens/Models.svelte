@@ -96,7 +96,7 @@
                     {:else}
                       <button
                         class="link"
-                        aria-label="Tester {model.name}"
+                        aria-label="{dictation.listening ? 'Arrêter' : 'Tester'} {model.name}"
                         onclick={() => api.toggleDictation(model.id)}
                       >
                         <Icon name="mic" size={16} />{dictation.listening ? 'Arrêter' : 'Tester'}

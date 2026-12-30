@@ -1,7 +1,7 @@
 //! Transcription de fichiers, un par un, sans bloquer les dictées.
 
 use crate::{
-    audio, dictionary, media,
+    audio, db, dictionary, media,
     settings::Settings,
     state::{said, state},
     text,
@@ -188,7 +188,9 @@ pub fn get(db: &Connection, id: i64) -> rusqlite::Result<FileEntry> {
 
 /// Retire un fichier de la liste. S'il est en cours, sa transcription s'arrête au morceau suivant.
 pub fn forget(db: &Connection, id: i64) -> rusqlite::Result<()> {
-    db.execute("DELETE FROM files WHERE id = ?1", [id])?;
+    if db.execute("DELETE FROM files WHERE id = ?1", [id])? > 0 {
+        db::wipe_journal(db)?;
+    }
     Ok(())
 }
 
@@ -271,6 +273,8 @@ mod tests {
             "1\n00:00:00,000 --> 00:00:01,500\nBonjour.\n\n2\n01:01:01,250 --> 01:01:02,750\nFin.\n\n"
         );
         forget(&db, id).unwrap();
+        let journal = std::fs::metadata(dir.path().join("vox.db-wal")).unwrap();
+        assert_eq!(journal.len(), 0, "le texte ne doit pas rester dans le journal");
         finish(&db, id, Err("trop tard".into())).unwrap();
         assert!(list(&db).unwrap().is_empty());
     }

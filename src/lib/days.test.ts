@@ -21,3 +21,8 @@ test("hier se retrouve au changement d'année", () => {
   const [day] = groupByDay(at('2026-12-31T22:00:00'), new Date('2027-01-01T00:05:00'))
   expect(day.name).toBe('Hier')
 })
+
+test("un jour d'une autre année montre l'année", () => {
+  const [day] = groupByDay(at('2025-12-28T09:30:00'), new Date('2026-12-30T20:00:00'))
+  expect(day.name).toBe('Dimanche 28 décembre 2025')
+})
