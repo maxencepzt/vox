@@ -33,6 +33,7 @@ Une dictée de moins de 0,3 seconde est ignorée : c'est un geste involontaire.
 
 - Elle ne prend jamais le clavier, sinon le texte se collerait dans Vox.
 - Sur macOS, elle devient un panneau (`NSPanel`), seul moyen de passer au-dessus d'une app en plein écran.
+- macOS peut la détacher de certains bureaux, et elle ne s'y affiche alors plus. `join_all_spaces` vide donc son réglage de bureaux quand elle se cache et le remet juste avant de l'afficher : c'est ce changement qui la replace partout, réécrire la même valeur ne fait rien.
 - Les clics la traversent, sauf quand elle montre un bouton ou un texte à glisser.
 - Rust envoie l'événement `dictation` avec l'état (`listening`, `transcribing`, `done`, `loop`, `error`) et la forme choisie : panneau, encoche ou capsule. `level` donne le volume, environ 16 fois par seconde.
 

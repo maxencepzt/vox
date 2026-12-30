@@ -77,7 +77,7 @@ pub fn create(app: &AppHandle) -> tauri::Result<()> {
 #[cfg(target_os = "macos")]
 fn become_panel(window: &WebviewWindow) -> tauri::Result<()> {
     use objc2::{ClassType, runtime::AnyObject};
-    use objc2_app_kit::{NSPanel, NSStatusWindowLevel, NSWindow, NSWindowCollectionBehavior, NSWindowStyleMask};
+    use objc2_app_kit::{NSPanel, NSStatusWindowLevel, NSWindow, NSWindowStyleMask};
 
     let pointer = window.ns_window()?;
     // SAFETY: appelé au démarrage sur le fil principal, sur une fenêtre que Tauri garde en vie. NSPanel
@@ -91,13 +91,29 @@ fn become_panel(window: &WebviewWindow) -> tauri::Result<()> {
         window.setStyleMask(window.styleMask() | NSWindowStyleMask::NonactivatingPanel);
         window.setLevel(NSStatusWindowLevel);
         window.setHidesOnDeactivate(false);
-        window.setCollectionBehavior(
-            NSWindowCollectionBehavior::CanJoinAllSpaces
-                | NSWindowCollectionBehavior::FullScreenAuxiliary
-                | NSWindowCollectionBehavior::Stationary,
-        );
     }
     Ok(())
+}
+
+/// À appeler avant chaque affichage et après chaque masquage. macOS peut détacher la fenêtre de certains
+/// bureaux, et il ne la remet partout que si le réglage change : la même valeur réécrite ne fait rien.
+#[cfg(target_os = "macos")]
+fn join_all_spaces(window: &WebviewWindow, join: bool) -> tauri::Result<()> {
+    use objc2_app_kit::{NSWindow, NSWindowCollectionBehavior};
+
+    let target = window.clone();
+    window.run_on_main_thread(move || {
+        let Ok(pointer) = target.ns_window() else { return };
+        // SAFETY: sur le fil principal, avec une fenêtre que `target` garde en vie.
+        let window = unsafe { &*pointer.cast::<NSWindow>() };
+        window.setCollectionBehavior(if join {
+            NSWindowCollectionBehavior::CanJoinAllSpaces
+                | NSWindowCollectionBehavior::FullScreenAuxiliary
+                | NSWindowCollectionBehavior::Stationary
+        } else {
+            NSWindowCollectionBehavior::Default
+        });
+    })
 }
 
 pub fn show(app: &AppHandle, view: View) {
@@ -106,6 +122,10 @@ pub fn show(app: &AppHandle, view: View) {
     let Some(window) = app.get_webview_window(LABEL) else { return };
     let clickable = matches!(view, View::Done { .. } | View::Loop { .. } | View::Error { .. });
     let idle = matches!(view, View::Idle);
+    #[cfg(target_os = "macos")]
+    if !idle {
+        let _ = join_all_spaces(&window, true);
+    }
     let _ = match view {
         View::Idle => window.hide(),
         // Placée au début seulement : elle ne doit pas changer d'écran avec la souris en route.
@@ -116,6 +136,10 @@ pub fn show(app: &AppHandle, view: View) {
     // Après l'affichage : sous Linux, une fenêtre jamais montrée n'existe pas encore et l'appel fait planter l'app.
     if !idle {
         let _ = window.set_ignore_cursor_events(!clickable);
+    }
+    #[cfg(target_os = "macos")]
+    if idle {
+        let _ = join_all_spaces(&window, false);
     }
 }
 
