@@ -99,7 +99,7 @@
         <span>
           Coller à ta place
           <span class="hint">
-            macOS doit autoriser Vox dans Accessibilité. En attendant, le texte est seulement copié.
+            macOS doit l'autoriser. En attendant, le texte est seulement copié.
           </span>
         </span>
         <button class="btn" onclick={() => attempt(api.askPermission('paste'))}>Autoriser…</button>

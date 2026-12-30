@@ -5,7 +5,7 @@
 
   const ROWS = [
     { id: 'microphone', name: 'Micro', why: "Pour t'entendre. Le son ne quitte pas ton Mac." },
-    { id: 'paste', name: 'Accessibilité', why: 'Pour écrire le texte dans le champ où tu es.' },
+    { id: 'paste', name: 'Collage', why: 'Pour écrire le texte dans le champ où tu es.' },
   ] as const
 
   let dialog: HTMLDialogElement
@@ -69,7 +69,8 @@
   </ul>
   <p class="next" role="status">
     {#if asked === 'paste'}
-      Dans la liste que macOS vient d'ouvrir, active l'interrupteur de Vox.
+      Active Vox dans la page que macOS vient d'ouvrir. « Ignorer les protections système » colle
+      partout, « Choisir des apps » seulement où tu veux.
     {/if}
   </p>
   <div class="actions">
@@ -129,7 +130,7 @@
     font-weight: 600;
   }
   .next {
-    min-height: 42px;
+    min-height: 63px;
     color: var(--text);
   }
   .actions {

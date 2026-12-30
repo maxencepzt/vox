@@ -83,6 +83,9 @@ impl Paster {
             return self.copy(text).map(|()| Outcome::Forbidden);
         };
         let field = field::active();
+        if field == Field::Forbidden {
+            return self.copy(text).map(|()| Outcome::Forbidden);
+        }
         if field == Field::Missing {
             return self.copy(text).map(|()| Outcome::NoField);
         }

@@ -74,10 +74,10 @@ mod macos {
                 if keyboard(false).is_err() {
                     // L'accord donné à une version précédente ne vaut plus, mais empêche macOS de reposer la question.
                     run("/usr/bin/tccutil", &["reset", "Accessibility", IDENTIFIER]);
-                    // Ajoute Vox à la liste. macOS a deux pages « Accessibilité » : on ouvre nous-mêmes la bonne.
                     let _ = keyboard(true);
-                    open_settings("Privacy_Accessibility");
                 }
+                // La bonne page a changé de nom avec macOS 27.3 : on l'ouvre nous-mêmes. Utile aussi pour ajouter une app.
+                open_settings("Privacy_Accessibility");
             }
         }
     }

@@ -6,6 +6,8 @@ pub enum Field {
     Missing,
     /// L'app ne le dit pas, comme beaucoup d'apps faites avec des technologies web.
     Unknown,
+    /// Depuis macOS 27.3, l'accès peut être limité à certaines apps, et celle-ci n'en fait pas partie.
+    Forbidden,
 }
 
 // shortcut: seul macOS sait répondre, ailleurs on colle toujours. À compléter avec UI Automation sous Windows.
@@ -21,13 +23,13 @@ pub fn active() -> Field {
     use objc2_core_foundation::{CFRetained, CFString, CFType};
     use std::ptr::{NonNull, null};
 
-    let read = |element: &AXUIElement, name: &'static str| -> Option<CFRetained<CFType>> {
+    let read = |element: &AXUIElement, name: &'static str| -> Result<CFRetained<CFType>, AXError> {
         let mut value: *const CFType = null();
         // SAFETY: `value` reste valide pendant l'appel. En cas de succès, l'objet rendu nous appartient.
         let error =
             unsafe { element.copy_attribute_value(&CFString::from_static_str(name), NonNull::from(&mut value)) };
-        let value = NonNull::new(value.cast_mut()).filter(|_| error == AXError::Success)?;
-        Some(unsafe { CFRetained::from_raw(value) })
+        let value = NonNull::new(value.cast_mut()).filter(|_| error == AXError::Success).ok_or(error)?;
+        Ok(unsafe { CFRetained::from_raw(value) })
     };
     let Some(pid) = active_win_pos_rs::get_active_window().ok().and_then(|w| i32::try_from(w.process_id).ok()) else {
         return Field::Unknown;
@@ -36,10 +38,12 @@ pub fn active() -> Field {
     let app = unsafe { AXUIElement::new_application(pid) };
     // Une app figée ne doit pas bloquer le collage.
     unsafe { app.set_messaging_timeout(0.5) };
-    let Some(focused) = read(&app, "AXFocusedUIElement").and_then(|f| f.downcast::<AXUIElement>().ok()) else {
-        return Field::Unknown;
+    let focused = match read(&app, "AXFocusedUIElement").map(|f| f.downcast::<AXUIElement>()) {
+        Ok(Ok(focused)) => focused,
+        Err(AXError::APIDisabled) => return Field::Forbidden,
+        _ => return Field::Unknown,
     };
-    let role = read(&focused, "AXRole").and_then(|r| r.downcast::<CFString>().ok()).map(|r| r.to_string());
+    let role = read(&focused, "AXRole").ok().and_then(|r| r.downcast::<CFString>().ok()).map(|r| r.to_string());
     let mut editable = 0;
     // SAFETY: `editable` reste valide pendant l'appel.
     unsafe {
