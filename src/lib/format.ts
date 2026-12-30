@@ -17,3 +17,7 @@ export const formatMoment = (at: string, now = new Date()) => {
 
 export const plural = (count: number, one: string, many = `${one}s`) =>
   `${count.toLocaleString('fr-FR')} ${count > 1 ? many : one}`
+
+/** « 0:07 », « 1:05 ». */
+export const formatClock = (seconds: number) =>
+  `${Math.floor(seconds / 60)}:${String(Math.floor(seconds % 60)).padStart(2, '0')}`

@@ -1,18 +1,32 @@
+mod audio;
 mod commands;
 mod db;
+mod dictation;
+mod engine;
 mod models;
+mod overlay;
 mod settings;
+mod shortcut;
 mod state;
+mod target;
+mod text;
 
-use state::AppState;
+use state::{AppState, state};
 use tauri::Manager;
 
 pub fn run() {
     tauri::Builder::default()
         .plugin(tauri_plugin_dialog::init())
+        .plugin(shortcut::plugin())
         .setup(|app| {
             let dir = app.path().app_local_data_dir()?;
             app.manage(AppState::open(&dir)?);
+            overlay::create(app.handle())?;
+            dictation::start(app.handle());
+            let wanted = state(app).settings().shortcut;
+            if let Err(e) = shortcut::replace(app.handle(), &wanted) {
+                eprintln!("{e}");
+            }
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
@@ -24,6 +38,12 @@ pub fn run() {
             commands::cancel_download,
             commands::delete_model,
             commands::import_model,
+            commands::toggle_dictation,
+            commands::copy_text,
+            commands::microphones,
+            commands::pause_shortcut,
+            commands::can_paste,
+            commands::open_screen,
         ])
         .run(tauri::generate_context!())
         .expect("impossible de lancer Vox");

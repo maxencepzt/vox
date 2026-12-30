@@ -1,15 +1,17 @@
 <script lang="ts">
+  import { listen } from '@tauri-apps/api/event'
+  import { api } from './lib/api'
+  import { dictation } from './lib/dictation.svelte'
   import Icon, { type IconName } from './lib/Icon.svelte'
   import { plural } from './lib/format'
   import { models } from './lib/models.svelte'
+  import { isMac } from './lib/platform'
   import { settings } from './lib/settings.svelte'
   import { theme } from './lib/theme.svelte'
   import { toast } from './lib/toast.svelte'
   import Home from './screens/Home.svelte'
   import Models from './screens/Models.svelte'
   import Settings from './screens/Settings.svelte'
-
-  const mac = navigator.userAgent.includes('Mac')
 
   const SCREENS = {
     home: { label: 'Accueil', icon: 'home', component: Home },
@@ -22,13 +24,21 @@
   let Screen = $derived(SCREENS[screen].component)
   let running = $derived(Object.keys(models.downloads).length)
 
+  theme.apply()
   void settings.load()
   void models.load()
+  void listen<string>('open-screen', ({ payload }) => {
+    if (payload in SCREENS) screen = payload as ScreenId
+  })
 </script>
 
-<div class={['shell', { mac }]}>
+<div class={['shell', { mac: isMac }]}>
   <aside>
     <div class="brand" data-tauri-drag-region>vox</div>
+    <button class="dictate" onclick={() => api.toggleDictation()}>
+      <span><Icon name="mic" />{dictation.listening ? 'Arrêter' : 'Dicter'}</span>
+      <kbd>{settings.current.shortcutLabel}</kbd>
+    </button>
     <nav aria-label="Navigation principale">
       {#each Object.entries(SCREENS) as [id, { label, icon }] (id)}
         <button
@@ -99,6 +109,27 @@
   .mac .brand {
     margin-top: -16px;
     padding-top: 52px;
+  }
+  .dictate {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    min-height: 44px;
+    padding: 0 12px;
+    border-radius: 10px;
+    background: #ffc1d8;
+    color: #103d2e;
+    font-weight: 600;
+  }
+  .dictate span {
+    display: inline-flex;
+    align-items: center;
+    gap: 9px;
+  }
+  .dictate kbd {
+    font: inherit;
+    font-size: 12px;
+    font-weight: 500;
   }
   nav {
     display: flex;

@@ -4,11 +4,51 @@ use serde::{Deserialize, Serialize};
 
 pub const KEY: &str = "settings";
 
-#[derive(Serialize, Deserialize, Clone, Default)]
-#[serde(default)]
+#[derive(Serialize, Deserialize, Clone, Copy, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub enum Display {
+    Panel,
+    Notch,
+    Capsule,
+}
+
+#[derive(Serialize, Deserialize, Clone)]
+#[serde(default, rename_all = "camelCase")]
 pub struct Settings {
     /// Modèle utilisé pour dicter.
     pub model: Option<String>,
     /// Bloque toute connexion, y compris le téléchargement de modèles.
     pub offline: bool,
+    pub shortcut: String,
+    /// Le raccourci tel qu'il est écrit sur le clavier de l'utilisateur.
+    pub shortcut_label: String,
+    /// Dicter tant que le raccourci est enfoncé, ou d'un appui à l'autre.
+    pub hold: bool,
+    pub display: Display,
+    /// Vide : le micro par défaut du système.
+    pub microphone: Option<String>,
+    /// Vide : le modèle devine la langue.
+    pub language: Option<String>,
+    pub collapse_loops: bool,
+}
+
+impl Default for Settings {
+    fn default() -> Self {
+        let (shortcut, shortcut_label) = if cfg!(target_os = "macos") {
+            ("Alt+Space", "⌥ Espace")
+        } else {
+            ("Control+Shift+Space", "Ctrl Maj Espace")
+        };
+        Self {
+            model: None,
+            offline: false,
+            shortcut: shortcut.into(),
+            shortcut_label: shortcut_label.into(),
+            hold: true,
+            display: Display::Panel,
+            microphone: None,
+            language: Some("fr".into()),
+            collapse_loops: true,
+        }
+    }
 }

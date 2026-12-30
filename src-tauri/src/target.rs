@@ -1,0 +1,107 @@
+//! L'application qui recevra le texte : son nom, son icône, et le collage.
+
+use arboard::{Clipboard, ImageData};
+use base64::{Engine, prelude::BASE64_STANDARD};
+use enigo::{
+    Direction::{Click, Press, Release},
+    Enigo, Key, Keyboard, Settings,
+};
+use serde::Serialize;
+use std::{path::Path, thread::sleep, time::Duration};
+
+#[derive(Serialize, Clone)]
+pub struct ActiveApp {
+    pub name: String,
+    /// URL `data:` d'une image PNG.
+    pub icon: Option<String>,
+}
+
+/// L'application au premier plan, sauf si c'est Vox.
+pub fn active_app() -> Option<ActiveApp> {
+    let window = active_win_pos_rs::get_active_window().ok()?;
+    if window.process_id == u64::from(std::process::id()) {
+        return None;
+    }
+    Some(ActiveApp { icon: icon(&window.process_path), name: window.app_name })
+}
+
+fn icon(path: &Path) -> Option<String> {
+    let icon = file_icon_provider::get_file_icon(path, 64).ok()?;
+    let mut bytes = Vec::new();
+    let mut encoder = png::Encoder::new(&mut bytes, icon.width, icon.height);
+    encoder.set_color(png::ColorType::Rgba);
+    encoder.write_header().ok()?.write_image_data(&icon.pixels).ok()?;
+    Some(format!("data:image/png;base64,{}", BASE64_STANDARD.encode(bytes)))
+}
+
+fn keyboard(ask: bool) -> Result<Enigo, String> {
+    Enigo::new(&Settings { open_prompt_to_get_permissions: ask, ..Settings::default() }).map_err(|e| e.to_string())
+}
+
+/// macOS demande une autorisation pour écrire dans une autre app. `ask` ouvre sa fenêtre.
+pub fn can_paste(ask: bool) -> bool {
+    keyboard(ask).is_ok()
+}
+
+enum Before {
+    Text(String),
+    Image(ImageData<'static>),
+    // shortcut: les autres contenus (fichiers, texte mis en forme) sont perdus après un collage,
+    // à sauvegarder par système si ça gêne.
+    Other,
+}
+
+pub struct Paster {
+    // Gardé ouvert : sous Linux, le texte copié disparaît avec celui qui l'a copié.
+    clipboard: Clipboard,
+}
+
+impl Paster {
+    pub fn new() -> Result<Self, String> {
+        Ok(Self { clipboard: Clipboard::new().map_err(|e| e.to_string())? })
+    }
+
+    pub fn copy(&mut self, text: &str) -> Result<(), String> {
+        self.clipboard.set_text(text).map_err(|e| e.to_string())
+    }
+
+    /// Colle dans l'app au premier plan, puis remet le contenu précédent du presse-papiers.
+    /// En cas d'échec, le texte reste dans le presse-papiers.
+    pub fn paste(&mut self, text: &str) -> Result<(), String> {
+        let before = match self.clipboard.get_text() {
+            Ok(text) => Before::Text(text),
+            Err(_) => self.clipboard.get_image().map_or(Before::Other, Before::Image),
+        };
+        self.copy(text)?;
+        press_paste(&mut keyboard(false)?).map_err(|e| e.to_string())?;
+        // L'app lit le presse-papiers après la touche : trop tôt, elle collerait l'ancien contenu.
+        sleep(Duration::from_millis(400));
+        let _ = match before {
+            Before::Text(text) => self.clipboard.set_text(text),
+            Before::Image(image) => self.clipboard.set_image(image),
+            Before::Other => Ok(()),
+        };
+        Ok(())
+    }
+}
+
+fn press_paste(keyboard: &mut Enigo) -> enigo::InputResult<()> {
+    // Touche physique du V : passer par la lettre obligerait à travailler sur le fil principal.
+    // shortcut: ne convient pas à un clavier Dvorak, à traduire selon la disposition si besoin.
+    #[cfg(target_os = "macos")]
+    let (command, v) = (Key::Meta, Key::Other(9));
+    #[cfg(target_os = "windows")]
+    let (command, v) = (Key::Control, Key::Other(0x56));
+    #[cfg(target_os = "linux")]
+    let (command, v) = (Key::Control, Key::Unicode('v'));
+
+    // Une touche du raccourci encore enfoncée changerait Ctrl V en Ctrl Maj V.
+    #[cfg(not(target_os = "macos"))]
+    for held in [Key::Shift, Key::Alt] {
+        keyboard.key(held, Release)?;
+    }
+    keyboard.key(command, Press)?;
+    let pressed = keyboard.key(v, Click);
+    keyboard.key(command, Release)?;
+    pressed
+}

@@ -33,7 +33,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-22.04, windows-latest]
+        os: [ubuntu-24.04, windows-latest]
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
@@ -48,6 +48,11 @@ jobs:
         with:
           workspaces: src-tauri
       - run: mkdir -p dist
+      # ort-sys y dépose DirectML.dll et suppose que ces dossiers existent.
+      - if: runner.os == 'Windows'
+        run: mkdir -p target/debug/build/examples target/debug/build/deps
+        shell: bash
+        working-directory: src-tauri
       - run: cargo fmt --check
         working-directory: src-tauri
       - run: cargo clippy --all-targets -- -D warnings

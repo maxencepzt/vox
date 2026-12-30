@@ -1,5 +1,6 @@
 <script lang="ts">
   import { api } from '../lib/api'
+  import { dictation } from '../lib/dictation.svelte'
   import { formatSize, plural } from '../lib/format'
   import Icon from '../lib/Icon.svelte'
   import { models } from '../lib/models.svelte'
@@ -92,7 +93,16 @@
                       >
                         <Icon name="download" size={16} />Télécharger
                       </button>
-                    {:else if !active}
+                    {:else}
+                      <button
+                        class="link"
+                        aria-label="Tester {model.name}"
+                        onclick={() => api.toggleDictation(model.id)}
+                      >
+                        <Icon name="mic" size={16} />{dictation.listening ? 'Arrêter' : 'Tester'}
+                      </button>
+                    {/if}
+                    {#if ready && !active}
                       <button
                         class="link danger"
                         aria-label="Supprimer {model.name}"
