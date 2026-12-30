@@ -4,7 +4,9 @@ use crate::{
     audio::{self, Microphone},
     db::{self, NetworkEntry},
     dictation::{Dictation, Order},
+    files::{self, FileEntry, Format},
     history::{self, Phrase, PhraseQuery, Phrases, Stats},
+    media,
     models::{DownloadError, HOST, Installed, Store},
     settings::{self, Settings},
     shortcut,
@@ -12,9 +14,12 @@ use crate::{
     target,
 };
 use serde::Serialize;
-use std::sync::{
-    Arc,
-    atomic::{AtomicBool, Ordering},
+use std::{
+    path::PathBuf,
+    sync::{
+        Arc,
+        atomic::{AtomicBool, Ordering},
+    },
 };
 use tauri::{AppHandle, Emitter, Manager, State};
 use tauri_plugin_dialog::DialogExt;
@@ -198,4 +203,43 @@ pub fn stats(state: State<AppState>) -> Answer<Stats> {
 #[tauri::command]
 pub fn app_icon(state: State<AppState>, app: String) -> Answer<Option<String>> {
     history::app_icon(&state.db(), &app).map_err(said("Icône illisible"))
+}
+
+#[tauri::command]
+pub fn files(state: State<AppState>) -> Answer<Vec<FileEntry>> {
+    files::list(&state.db()).map_err(said("Fichiers illisibles"))
+}
+
+/// Ouvre le sélecteur de fichiers, puis lance la transcription.
+#[tauri::command]
+pub async fn pick_files(app: AppHandle) -> Answer<()> {
+    let picked = app.dialog().file().add_filter("Audio ou vidéo", &media::EXTENSIONS).blocking_pick_files();
+    let paths = picked.into_iter().flatten().map(|file| file.into_path().map_err(said("Fichier illisible")));
+    let paths = paths.collect::<Result<Vec<_>, _>>()?;
+    if paths.is_empty() { Ok(()) } else { files::add(&app, paths) }
+}
+
+/// Transcrit des fichiers déposés sur la fenêtre.
+#[tauri::command]
+pub fn transcribe_files(app: AppHandle, paths: Vec<PathBuf>) -> Answer<()> {
+    files::add(&app, paths)
+}
+
+#[tauri::command]
+pub fn delete_file(app: AppHandle, state: State<AppState>, id: i64) -> Answer<()> {
+    files::forget(&state.db(), id).map_err(said("Suppression impossible"))?;
+    app.emit("files", ()).map_err(said("Suppression impossible"))
+}
+
+/// Répond non si l'utilisateur renonce.
+#[tauri::command]
+pub async fn export_file(app: AppHandle, id: i64, format: Format, timestamps: bool) -> Answer<bool> {
+    let file = files::get(&state(&app).db(), id).map_err(said("Fichier introuvable"))?;
+    let dialog = app.dialog().file().set_file_name(file.suggested_name(format));
+    let Some(target) = dialog.add_filter(format.extension(), &[format.extension()]).blocking_save_file() else {
+        return Ok(false);
+    };
+    let path = target.into_path().map_err(said("Export impossible"))?;
+    std::fs::write(path, file.export(format, timestamps)).map_err(said("Export impossible"))?;
+    Ok(true)
 }

@@ -19,6 +19,16 @@ export const formatMoment = (at: string, now = new Date()) => {
   return `${day}, ${formatTime(at)}`
 }
 
+/** « 01:05 », ou « 1:02:05 » à partir d'une heure. */
+export const formatPosition = (seconds: number) => {
+  const total = Math.floor(seconds)
+  const hours = Math.floor(total / 3600)
+  const clock = [Math.floor(total / 60) % 60, total % 60]
+    .map((n) => String(n).padStart(2, '0'))
+    .join(':')
+  return hours ? `${hours}:${clock}` : clock
+}
+
 /** « 42 min » ou « 6 h 05 ». */
 export const formatDuration = (minutes: number) =>
   minutes < 60

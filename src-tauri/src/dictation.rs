@@ -142,16 +142,10 @@ fn listen(app: &AppHandle, button: Option<Option<String>>) -> Result<Session, Fa
     // Charge le modèle pendant que l'utilisateur parle.
     let (handle, id) = (app.clone(), model.clone());
     std::thread::spawn(move || {
-        let _ = load(&handle, &id);
+        drop(state(&handle).engine_with(&id));
     });
     overlay::show(app, View::Listening { app: target.clone() });
     Ok(Session { recording, paste: !from_button, app: target, model, settings })
-}
-
-fn load(app: &AppHandle, model: &str) -> Result<(), String> {
-    let state = state(app);
-    let (kind, path) = state.models.locate(model).ok_or("Modèle introuvable")?;
-    state.engine().load(model, kind, &path).map_err(|e| e.to_string())
 }
 
 /// Répond l'heure à laquelle cacher l'affichage.
@@ -168,9 +162,10 @@ fn finish(app: &AppHandle, session: Session, paster: Option<&mut Paster>) -> Res
         return Err(microphone("Ton micro a l'air coupé.".into()));
     }
     let engine = |hint: String| Failure { message: "Transcription impossible", hint, screen: "models" };
-    load(app, &model).map_err(engine)?;
-    let raw =
-        state(app).engine().transcribe(&samples, settings.language.as_deref()).map_err(|e| engine(e.to_string()))?;
+    let raw = state(app)
+        .engine_with(&model)
+        .and_then(|mut e| e.transcribe(&samples, settings.language.as_deref()).map_err(|e| e.to_string()))
+        .map_err(engine)?;
     let (text, removed) = if settings.collapse_loops { text::collapse_loops(&raw) } else { (raw.clone(), 0) };
     let text = dictionary::replace(&dictionary::correct(&text, &settings.words), &settings.replacements);
     if text.is_empty() {

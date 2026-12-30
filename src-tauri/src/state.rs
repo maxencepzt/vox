@@ -35,6 +35,14 @@ impl AppState {
         self.db.lock().unwrap_or_else(|e| e.into_inner())
     }
 
+    /// Le moteur, avec ce modèle chargé. Le verrou garantit qu'il le reste jusqu'à la fin de la transcription.
+    pub fn engine_with(&self, model: &str) -> Result<MutexGuard<'_, Engine>, String> {
+        let (kind, path) = self.models.locate(model).ok_or("Modèle introuvable")?;
+        let mut engine = self.engine();
+        engine.load(model, kind, &path).map_err(|e| e.to_string())?;
+        Ok(engine)
+    }
+
     pub fn engine(&self) -> MutexGuard<'_, Engine> {
         self.engine.lock().unwrap_or_else(|e| e.into_inner())
     }

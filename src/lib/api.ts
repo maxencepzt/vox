@@ -85,6 +85,17 @@ export interface Phrase {
   model: string
 }
 
+export interface FileEntry {
+  id: number
+  name: string
+  at: string
+  seconds: number
+  model: string
+  status: 'running' | 'done' | 'failed'
+  error: string | null
+  segments: { start: number; end: number; text: string }[]
+}
+
 interface PhraseQuery {
   search: string
   app: string | null
@@ -118,6 +129,15 @@ export const api = {
   deletePhrase: (id: number) => invoke<void>('delete_phrase', { id }),
   restorePhrase: (phrase: Phrase) => invoke<void>('restore_phrase', { phrase }),
   clearHistory: () => invoke<void>('clear_history'),
+  /** Des plus récents aux plus anciens. */
+  files: () => invoke<FileEntry[]>('files'),
+  pickFiles: () => invoke<void>('pick_files'),
+  transcribeFiles: (paths: string[]) => invoke<void>('transcribe_files', { paths }),
+  /** Arrête aussi une transcription en cours. */
+  deleteFile: (id: number) => invoke<void>('delete_file', { id }),
+  /** Répond non si l'utilisateur renonce. */
+  exportFile: (id: number, format: 'txt' | 'srt', timestamps: boolean) =>
+    invoke<boolean>('export_file', { id, format, timestamps }),
   /** URL `data:` de l'icône. */
   appIcon: (app: string) => invoke<string | null>('app_icon', { app }),
   openScreen: (screen: string) => invoke<void>('open_screen', { screen }),
