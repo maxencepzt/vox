@@ -17,6 +17,7 @@ test('un moment du jour ne répète pas la date', () => {
   const now = new Date('2026-12-30T20:00:00')
   expect(formatMoment('2026-12-30T14:32:00', now)).toBe("aujourd'hui, 14:32")
   expect(formatMoment('2026-12-14T18:02:00', now)).toBe('14 déc., 18:02')
+  expect(formatMoment('2025-12-14T18:02:00', now)).toBe('14 déc. 2025, 18:02')
 })
 
 test('zéro et un restent au singulier', () => {

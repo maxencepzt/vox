@@ -15,6 +15,11 @@ const nameOf = (day: string, now: Date) => {
   const yesterday = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1)
   if (date.toDateString() === now.toDateString()) return "Aujourd'hui"
   if (date.toDateString() === yesterday.toDateString()) return 'Hier'
-  const name = date.toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' })
+  const name = date.toLocaleDateString('fr-FR', {
+    weekday: 'long',
+    day: 'numeric',
+    month: 'long',
+    year: date.getFullYear() === now.getFullYear() ? undefined : 'numeric',
+  })
   return name[0].toUpperCase() + name.slice(1)
 }

@@ -76,6 +76,9 @@
   })
 </script>
 
+<!-- La fenêtre a pu rester cachée jusqu'au lendemain. -->
+<svelte:window onfocus={load} />
+
 <div class="page">
   <header>
     <h1>Accueil</h1>
