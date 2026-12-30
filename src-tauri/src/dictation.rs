@@ -262,25 +262,22 @@ fn finish(app: &AppHandle, session: Session, paster: &mut Option<Paster>) -> Res
         Err(e) => eprintln!("historique : {e}"),
     }
     let outcome = outcome.map_err(|hint| Failure { message: "Texte non copié", hint, screen: "history" })?;
-    let pasted = matches!(outcome, Outcome::Pasted | Outcome::Maybe);
+    let pasted = outcome == Outcome::Pasted;
     if lost {
         let hint = format!("Le début de ta dictée est {}.", if pasted { "collé" } else { "copié" });
         return Err(Failure { message: "Micro débranché", hint, screen: "settings" });
     }
-    let visible = match outcome {
-        Outcome::Pasted if removed > 0 => 6,
-        // Le texte est à sa place : rien à montrer.
-        Outcome::Pasted => return Ok(Instant::now()),
-        Outcome::Maybe => 5,
-        Outcome::NoField | Outcome::Forbidden => 30,
-    };
+    // Le texte est à sa place : rien à montrer.
+    if pasted {
+        return Ok(Instant::now());
+    }
     let view = if removed > 0 {
-        View::Loop { app: target, text, raw, words, removed, pasted }
+        View::Loop { app: target, text, raw, removed }
     } else {
-        View::Done { app: target, text, words, pasted, forbidden: outcome == Outcome::Forbidden }
+        View::Done { app: target, text, forbidden: outcome == Outcome::Forbidden }
     };
     overlay::show(app, view);
-    Ok(Instant::now() + Duration::from_secs(visible))
+    Ok(Instant::now() + Duration::from_secs(30))
 }
 
 #[cfg(test)]
