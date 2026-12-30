@@ -6,6 +6,7 @@ use std::path::Path;
 
 const MIGRATIONS: &[&str] = &["
     CREATE TABLE settings (key TEXT PRIMARY KEY, value TEXT NOT NULL);
+    CREATE TABLE connections (id INTEGER PRIMARY KEY, at TEXT NOT NULL, host TEXT NOT NULL, what TEXT NOT NULL);
 "];
 
 pub fn open(path: &Path) -> rusqlite::Result<Connection> {
@@ -37,6 +38,25 @@ pub fn set<T: Serialize>(db: &Connection, key: &str, value: &T) -> rusqlite::Res
         params![key, json],
     )?;
     Ok(())
+}
+
+#[derive(Serialize)]
+pub struct NetworkEntry {
+    at: String,
+    host: String,
+    what: String,
+}
+
+pub fn log_connection(db: &Connection, host: &str, what: &str) -> rusqlite::Result<()> {
+    let at = chrono::Local::now().format("%FT%T").to_string();
+    db.execute("INSERT INTO connections (at, host, what) VALUES (?1, ?2, ?3)", params![at, host, what])?;
+    Ok(())
+}
+
+pub fn connections(db: &Connection) -> rusqlite::Result<Vec<NetworkEntry>> {
+    db.prepare("SELECT at, host, what FROM connections ORDER BY id DESC")?
+        .query_map([], |r| Ok(NetworkEntry { at: r.get(0)?, host: r.get(1)?, what: r.get(2)? }))?
+        .collect()
 }
 
 #[cfg(test)]

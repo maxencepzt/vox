@@ -1,21 +1,31 @@
 use crate::{
     db,
+    models::Store,
     settings::{self, Settings},
 };
 use rusqlite::Connection;
 use std::{
+    collections::HashMap,
     path::Path,
-    sync::{Mutex, MutexGuard},
+    sync::{Arc, Mutex, MutexGuard, atomic::AtomicBool},
 };
+use tauri::Manager;
 
 pub struct AppState {
     db: Mutex<Connection>,
+    pub models: Store,
+    /// Drapeau d'annulation de chaque téléchargement en cours.
+    pub downloads: Mutex<HashMap<String, Arc<AtomicBool>>>,
 }
 
 impl AppState {
     pub fn open(dir: &Path) -> Result<Self, Box<dyn std::error::Error>> {
         std::fs::create_dir_all(dir)?;
-        Ok(Self { db: Mutex::new(db::open(&dir.join("vox.db"))?) })
+        Ok(Self {
+            db: Mutex::new(db::open(&dir.join("vox.db"))?),
+            models: Store::new(dir.join("models"))?,
+            downloads: Mutex::default(),
+        })
     }
 
     pub fn db(&self) -> MutexGuard<'_, Connection> {
@@ -25,6 +35,11 @@ impl AppState {
     pub fn settings(&self) -> Settings {
         db::get(&self.db(), settings::KEY).unwrap_or_default()
     }
+}
+
+/// Raccourci pour lire l'état depuis n'importe quel fil.
+pub fn state<R: tauri::Runtime, M: Manager<R>>(app: &M) -> tauri::State<'_, AppState> {
+    app.state()
 }
 
 /// Traduit une erreur technique en message pour l'interface.
