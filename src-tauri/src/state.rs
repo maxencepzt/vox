@@ -1,5 +1,6 @@
 use crate::{
     db,
+    engine::Engine,
     models::Store,
     settings::{self, Settings},
 };
@@ -14,6 +15,7 @@ use tauri::Manager;
 pub struct AppState {
     db: Mutex<Connection>,
     pub models: Store,
+    engine: Mutex<Engine>,
     /// Drapeau d'annulation de chaque téléchargement en cours.
     pub downloads: Mutex<HashMap<String, Arc<AtomicBool>>>,
 }
@@ -24,12 +26,17 @@ impl AppState {
         Ok(Self {
             db: Mutex::new(db::open(&dir.join("vox.db"))?),
             models: Store::new(dir.join("models"))?,
+            engine: Mutex::default(),
             downloads: Mutex::default(),
         })
     }
 
     pub fn db(&self) -> MutexGuard<'_, Connection> {
         self.db.lock().unwrap_or_else(|e| e.into_inner())
+    }
+
+    pub fn engine(&self) -> MutexGuard<'_, Engine> {
+        self.engine.lock().unwrap_or_else(|e| e.into_inner())
     }
 
     pub fn settings(&self) -> Settings {

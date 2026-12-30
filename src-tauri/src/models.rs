@@ -14,6 +14,13 @@ pub const HOST: &str = "huggingface.co";
 /// Premiers octets d'un modèle whisper.cpp (`ggml` en petit-boutiste).
 const GGML_MAGIC: [u8; 4] = *b"lmgg";
 
+#[derive(Clone, Copy, PartialEq, Debug)]
+pub enum Kind {
+    Parakeet,
+    Cohere,
+    Whisper,
+}
+
 struct RemoteFile {
     name: &'static str,
     size: u64,
@@ -31,6 +38,7 @@ const fn text(name: &'static str, size: u64) -> RemoteFile {
 
 pub struct Entry {
     pub id: &'static str,
+    pub kind: Kind,
     /// Dépôt et révision figés : le fichier reçu est toujours celui qui a été testé.
     repo: &'static str,
     revision: &'static str,
@@ -43,6 +51,7 @@ const WHISPER_REV: &str = "5359861c739e955e79d9a303bcbc70fb988958b1";
 pub const CATALOG: &[Entry] = &[
     Entry {
         id: "parakeet-v3",
+        kind: Kind::Parakeet,
         repo: "istupakov/parakeet-tdt-0.6b-v3-onnx",
         revision: "14bad591109f9512ad41f964d38c55b3c5d4a67e",
         files: &[
@@ -62,6 +71,7 @@ pub const CATALOG: &[Entry] = &[
     },
     Entry {
         id: "cohere",
+        kind: Kind::Cohere,
         repo: "cstr/cohere-transcribe-onnx-int4",
         revision: "2c870f89692c61348481884eb6e1222ec3ba25c9",
         files: &[
@@ -90,6 +100,7 @@ pub const CATALOG: &[Entry] = &[
     },
     Entry {
         id: "whisper-turbo",
+        kind: Kind::Whisper,
         repo: WHISPER_REPO,
         revision: WHISPER_REV,
         files: &[file(
@@ -100,6 +111,7 @@ pub const CATALOG: &[Entry] = &[
     },
     Entry {
         id: "whisper-turbo-q5",
+        kind: Kind::Whisper,
         repo: WHISPER_REPO,
         revision: WHISPER_REV,
         files: &[file(
@@ -110,6 +122,7 @@ pub const CATALOG: &[Entry] = &[
     },
     Entry {
         id: "whisper-small",
+        kind: Kind::Whisper,
         repo: WHISPER_REPO,
         revision: WHISPER_REV,
         files: &[file(
@@ -120,6 +133,7 @@ pub const CATALOG: &[Entry] = &[
     },
     Entry {
         id: "whisper-tiny",
+        kind: Kind::Whisper,
         repo: WHISPER_REPO,
         revision: WHISPER_REV,
         files: &[file("ggml-tiny.bin", 77_691_713, "be07e048e1e599ad46341c8d2a135645097a538221678b7acdd1b1919c6e1b21")],
@@ -183,6 +197,19 @@ impl Store {
             }
         }
         found
+    }
+
+    /// Le moteur et le chemin à charger, si le modèle est installé.
+    pub fn locate(&self, id: &str) -> Option<(Kind, PathBuf)> {
+        if !self.list().iter().any(|m| m.id == id) {
+            return None;
+        }
+        let dir = self.root.join(id);
+        Some(match Self::entry(id) {
+            Some(e) if e.kind == Kind::Whisper => (Kind::Whisper, dir.join(e.files[0].name)),
+            Some(e) => (e.kind, dir),
+            None => (Kind::Whisper, dir.join("model.bin")),
+        })
     }
 
     pub fn remove(&self, id: &str) -> std::io::Result<()> {
@@ -324,6 +351,7 @@ mod tests {
         let (_dir, store) = store();
         fs::create_dir(store.root.join("whisper-tiny.part")).unwrap();
         assert_eq!(store.list(), []);
+        assert!(store.locate("whisper-tiny").is_none());
     }
 
     #[test]
@@ -350,6 +378,7 @@ mod tests {
         fs::write(&good, b"lmggreste").unwrap();
         let id = store.import(&good).unwrap();
         assert_eq!(store.list()[0].imported.as_deref(), Some("mon-modèle"));
+        assert_eq!(store.locate(&id).unwrap().0, Kind::Whisper);
         assert!(store.import(&good).is_err(), "un doublon doit être refusé");
 
         store.remove(&id).unwrap();

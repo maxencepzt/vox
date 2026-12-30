@@ -1,10 +1,14 @@
 //! Tout ce que l'interface peut demander.
 
 use crate::{
+    audio::{self, Microphone},
     db::{self, NetworkEntry},
+    dictation::{Dictation, Order},
     models::{DownloadError, HOST, Installed, Store},
     settings::{self, Settings},
+    shortcut,
     state::{AppState, said, state},
+    target,
 };
 use serde::Serialize;
 use std::sync::{
@@ -22,7 +26,10 @@ pub fn settings(state: State<AppState>) -> Settings {
 }
 
 #[tauri::command]
-pub fn save_settings(state: State<AppState>, settings: Settings) -> Answer<()> {
+pub fn save_settings(app: AppHandle, state: State<AppState>, settings: Settings) -> Answer<()> {
+    if settings.shortcut != state.settings().shortcut {
+        shortcut::replace(&app, &settings.shortcut)?;
+    }
     if settings.offline {
         for cancel in state.downloads.lock().unwrap().values() {
             cancel.store(true, Ordering::Relaxed);
@@ -98,6 +105,8 @@ pub fn cancel_download(state: State<AppState>, id: String) {
 
 #[tauri::command]
 pub async fn delete_model(state: State<'_, AppState>, id: String) -> Answer<()> {
+    // Windows refuse d'effacer un fichier encore ouvert.
+    state.engine().unload(&id);
     state.models.remove(&id).map_err(said("Suppression impossible"))
 }
 
@@ -109,4 +118,37 @@ pub async fn import_model(app: AppHandle) -> Answer<Option<String>> {
     };
     let path = file.into_path().map_err(said("Fichier illisible"))?;
     state(&app).models.import(&path).map(Some)
+}
+
+/// Démarre une dictée, ou arrête celle en cours.
+#[tauri::command]
+pub fn toggle_dictation(dictation: State<Dictation>, model: Option<String>) {
+    dictation.send(Order::Button { model });
+}
+
+#[tauri::command]
+pub fn copy_text(dictation: State<Dictation>, text: String) {
+    dictation.send(Order::Copy(text));
+}
+
+#[tauri::command]
+pub async fn microphones() -> Vec<Microphone> {
+    audio::microphones()
+}
+
+/// Coupe le raccourci le temps d'en enregistrer un nouveau, puis remet celui des réglages.
+#[tauri::command]
+pub fn pause_shortcut(app: AppHandle, state: State<AppState>, paused: bool) -> Answer<()> {
+    if paused {
+        shortcut::pause(&app);
+        Ok(())
+    } else {
+        shortcut::replace(&app, &state.settings().shortcut)
+    }
+}
+
+/// Vox a-t-il le droit d'écrire dans les autres apps ? `ask` ouvre la demande de macOS.
+#[tauri::command]
+pub fn can_paste(ask: bool) -> bool {
+    target::can_paste(ask)
 }
