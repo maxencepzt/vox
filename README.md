@@ -34,18 +34,6 @@ Fermer la fenêtre laisse Vox écouter le raccourci. On quitte depuis son icône
 - **Linux** : Ubuntu 24.04 ou équivalent (glibc 2.38), en session X11. Wayland ne permet ni le raccourci global ni le placement de la fenêtre de dictée. Dans un terminal, le texte n'est pas collé tout seul : il reste dans le presse-papiers, Ctrl Maj V le colle.
 - Les fichiers audio en Opus, comme les messages vocaux WhatsApp, ne sont pas lus.
 
-## Publier une version
+## Modifier Vox
 
-1. Augmente `version` dans `src-tauri/tauri.conf.json`, par une PR.
-2. Sur `main` à jour, lance `scripts/release.sh`.
-
-Le script construit macOS sur place, GitHub construit Windows et Linux, puis la version sort d'un coup. Chaque Vox installé la propose dans sa barre latérale et dans le menu de son icône, et l'installe quand on clique.
-
-Il faut deux choses qui ne sont pas dans le dépôt : la clé `~/.tauri/vox.key`, dont le secret GitHub `TAURI_SIGNING_PRIVATE_KEY` est une copie, et le certificat « Vox » du trousseau. **Garde une copie de la clé** : sans elle, les Vox déjà installés refusent toutes les mises à jour suivantes. Sans le certificat, macOS redemande les accès au micro et au collage.
-
-## Vérifications
-
-```sh
-pnpm lint && pnpm check && pnpm test && pnpm build
-cd src-tauri && cargo fmt --check && cargo clippy --all-targets -- -D warnings && cargo test
-```
+[CONTRIBUTING.md](CONTRIBUTING.md) explique comment le code est organisé, comment proposer une modification et comment lancer les vérifications. Les pages de [`docs/`](docs) détaillent chaque partie, dont la [publication d'une version](docs/mises-a-jour.md#publier).
