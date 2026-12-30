@@ -11,6 +11,7 @@ let current = $state<Settings>({
   microphone: null,
   language: 'fr',
   collapseLoops: true,
+  keepDays: 30,
 })
 
 export const settings = {

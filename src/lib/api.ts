@@ -11,6 +11,8 @@ export interface Settings {
   microphone: string | null
   language: string | null
   collapseLoops: boolean
+  /** 0 : ne rien garder. Vide : tout garder. */
+  keepDays: number | null
 }
 
 export type Display = 'panel' | 'notch' | 'capsule'
@@ -48,6 +50,35 @@ export interface Connection {
   what: string
 }
 
+interface DictationStat {
+  at: string
+  app: string | null
+  words: number
+  seconds: number
+}
+
+export interface Phrase {
+  id: number
+  at: string
+  app: string | null
+  text: string
+  /** Texte avant coupe, si des répétitions ont été retirées. */
+  raw: string | null
+  removed: number
+  words: number
+  seconds: number
+  model: string
+}
+
+interface PhraseQuery {
+  search: string
+  app: string | null
+  /** Tout sauf ces apps. */
+  exclude: string[]
+  limit: number
+  offset: number
+}
+
 export const api = {
   settings: () => invoke<Settings>('settings'),
   saveSettings: (settings: Settings) => invoke<void>('save_settings', { settings }),
@@ -64,5 +95,15 @@ export const api = {
   microphones: () => invoke<Microphone[]>('microphones'),
   pauseShortcut: (paused: boolean) => invoke<void>('pause_shortcut', { paused }),
   canPaste: (ask: boolean) => invoke<boolean>('can_paste', { ask }),
+  /** Des plus anciennes aux plus récentes. */
+  stats: () => invoke<{ dictations: DictationStat[] }>('stats'),
+  /** Des plus récentes aux plus anciennes. */
+  phrases: (query: PhraseQuery) =>
+    invoke<{ phrases: Phrase[]; total: number }>('phrases', { query }),
+  deletePhrase: (id: number) => invoke<void>('delete_phrase', { id }),
+  restorePhrase: (phrase: Phrase) => invoke<void>('restore_phrase', { phrase }),
+  clearHistory: () => invoke<void>('clear_history'),
+  /** URL `data:` de l'icône. */
+  appIcon: (app: string) => invoke<string | null>('app_icon', { app }),
   openScreen: (screen: string) => invoke<void>('open_screen', { screen }),
 }

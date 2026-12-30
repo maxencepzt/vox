@@ -208,3 +208,17 @@ select.field {
   background-size: 6px 6px;
   background-repeat: no-repeat;
 }
+
+.icon-btn {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+  color: var(--mute);
+}
+
+.icon-btn:hover {
+  background: var(--soft);
+}

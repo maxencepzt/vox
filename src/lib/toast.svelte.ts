@@ -1,14 +1,28 @@
+interface Action {
+  label: string
+  run: () => void
+}
+
 let message = $state('')
+let action = $state.raw<Action>()
 let timer: ReturnType<typeof setTimeout> | undefined
 
 export const toast = {
   get message() {
     return message
   },
-  show(text: string) {
+  get action() {
+    return action
+  },
+  show(text: string, next?: Action) {
     message = text
+    action = next
     clearTimeout(timer)
-    timer = setTimeout(() => (message = ''), 5000)
+    timer = setTimeout(toast.hide, 5000)
+  },
+  hide() {
+    message = ''
+    action = undefined
   },
 }
 
