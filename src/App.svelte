@@ -9,13 +9,17 @@
   import { settings } from './lib/settings.svelte'
   import { theme } from './lib/theme.svelte'
   import { toast } from './lib/toast.svelte'
+  import Dictionary from './screens/Dictionary.svelte'
+  import History from './screens/History.svelte'
   import Home from './screens/Home.svelte'
   import Models from './screens/Models.svelte'
   import Settings from './screens/Settings.svelte'
 
   const SCREENS = {
     home: { label: 'Accueil', icon: 'home', component: Home },
+    history: { label: 'Historique', icon: 'history', component: History },
     models: { label: 'Modèles', icon: 'models', component: Models },
+    dictionary: { label: 'Dictionnaire', icon: 'dictionary', component: Dictionary },
     settings: { label: 'Réglages', icon: 'settings', component: Settings },
   } satisfies Record<string, { label: string; icon: IconName; component: unknown }>
   type ScreenId = keyof typeof SCREENS
@@ -23,6 +27,12 @@
   let screen = $state<ScreenId>('home')
   let Screen = $derived(SCREENS[screen].component)
   let running = $derived(Object.keys(models.downloads).length)
+
+  function runToastAction() {
+    const action = toast.action
+    toast.hide()
+    action?.run()
+  }
 
   theme.apply()
   void settings.load()
@@ -72,7 +82,14 @@
   {/key}
 
   <div class="toast" role="status">
-    {#if toast.message}<div>{toast.message}</div>{/if}
+    {#if toast.message}
+      <div>
+        {toast.message}
+        {#if toast.action}
+          <button onclick={runToastAction}>{toast.action.label}</button>
+        {/if}
+      </div>
+    {/if}
   </div>
 </div>
 
@@ -190,7 +207,20 @@
     justify-content: center;
     pointer-events: none;
   }
+  .toast button {
+    height: 32px;
+    margin-block: -6px;
+    color: #ffc1d8;
+    font-weight: 600;
+  }
+  .toast :focus-visible {
+    outline-color: #ffc1d8;
+  }
   .toast div {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    pointer-events: auto;
     max-width: 80%;
     padding: 12px 16px;
     border: 1px solid #3b6656;

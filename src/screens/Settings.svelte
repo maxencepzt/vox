@@ -6,7 +6,7 @@
   import { settings } from '../lib/settings.svelte'
   import { readShortcut } from '../lib/shortcut'
   import { theme } from '../lib/theme.svelte'
-  import { attempt } from '../lib/toast.svelte'
+  import { attempt, toast } from '../lib/toast.svelte'
   import Pill from '../overlay/Pill.svelte'
 
   const DISPLAYS: { id: Display; name: string; hint: string }[] = [
@@ -28,10 +28,26 @@
   let microphones = $state<Microphone[]>([])
   let canPaste = $state(true)
   let recording = $state(false)
+  let erasing = $state(false)
+  /** Durée plus courte, à confirmer : elle efface tout de suite les phrases trop vieilles. */
+  let shorter = $state<number | null>(null)
 
   const refresh = async () => (canPaste = (await attempt(api.canPaste(false))) ?? true)
   void refresh()
   void attempt(api.microphones()).then((found) => (microphones = found ?? []))
+
+  function keep(days: number | null) {
+    if (days !== null && days < (settings.current.keepDays ?? Infinity)) shorter = days
+    else {
+      shorter = null
+      void settings.change({ keepDays: days })
+    }
+  }
+
+  async function erase() {
+    erasing = false
+    await attempt(api.clearHistory().then(() => toast.show('Historique effacé')))
+  }
 
   function record(on: boolean) {
     recording = on
@@ -179,7 +195,10 @@
     <div class="row">
       <span>
         Couper les répétitions
-        <span class="hint">Si le modèle boucle sur une phrase, Vox n'en colle qu'une.</span>
+        <span class="hint">
+          Si le modèle boucle sur une phrase, Vox n'en colle qu'une. Le texte brut reste dans
+          l'historique.
+        </span>
       </span>
       <button
         class="switch"
@@ -217,6 +236,59 @@
           <span>{models.nameOf(what)}</span><span>{host}, {formatMoment(at)}</span>
         </div>
       {/each}
+    </div>
+    <div class="row">
+      <label for="keep">
+        Garder les phrases
+        <span class="hint">
+          {#if shorter === null}
+            Le son, lui, n'est jamais enregistré.
+          {:else if shorter === 0}
+            Toutes les phrases déjà gardées seront supprimées.
+          {:else}
+            Les phrases de plus de {shorter} jours seront supprimées.
+          {/if}
+        </span>
+      </label>
+      {#if shorter !== null}
+        <button class="btn" onclick={() => (shorter = null)}>Annuler</button>
+        <button
+          class="btn danger"
+          onclick={() => {
+            void settings.change({ keepDays: shorter })
+            shorter = null
+          }}
+        >
+          Confirmer
+        </button>
+      {/if}
+      <select
+        id="keep"
+        class="field"
+        bind:value={
+          () => String(shorter ?? settings.current.keepDays), (days) => keep(JSON.parse(days))
+        }
+      >
+        <option value="7">7 jours</option>
+        <option value="30">30 jours</option>
+        <option value="365">1 an</option>
+        <option value="null">Toujours</option>
+        <option value="0">Ne rien garder</option>
+      </select>
+    </div>
+    <div class="row">
+      <span>
+        Effacer l'historique
+        <span class="hint">
+          Supprime toutes les phrases. Les statistiques restent, sans aucune phrase.
+        </span>
+      </span>
+      {#if erasing}
+        <button class="btn" onclick={() => (erasing = false)}>Annuler</button>
+        <button class="btn danger" onclick={erase}>Oui, tout effacer</button>
+      {:else}
+        <button class="btn danger" onclick={() => (erasing = true)}>Tout effacer…</button>
+      {/if}
     </div>
   </section>
 </div>

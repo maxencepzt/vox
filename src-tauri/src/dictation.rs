@@ -3,6 +3,8 @@
 
 use crate::{
     audio::{self, Recording},
+    dictionary,
+    history::{self, Phrase},
     overlay::{self, View},
     settings::Settings,
     state::state,
@@ -13,7 +15,7 @@ use std::{
     sync::mpsc::{Receiver, RecvTimeoutError, Sender, channel},
     time::{Duration, Instant},
 };
-use tauri::{AppHandle, Manager};
+use tauri::{AppHandle, Emitter, Manager};
 
 /// En dessous, c'est un appui involontaire.
 const SHORTEST: f32 = 0.3;
@@ -155,7 +157,8 @@ fn load(app: &AppHandle, model: &str) -> Result<(), String> {
 /// Répond l'heure à laquelle cacher l'affichage.
 fn finish(app: &AppHandle, session: Session, paster: Option<&mut Paster>) -> Result<Instant, Failure> {
     let Session { recording, app: target, model, settings, paste } = session;
-    if recording.seconds() < SHORTEST {
+    let seconds = recording.seconds();
+    if seconds < SHORTEST {
         return Ok(Instant::now());
     }
     overlay::show(app, View::Transcribing { app: target.clone() });
@@ -169,6 +172,7 @@ fn finish(app: &AppHandle, session: Session, paster: Option<&mut Paster>) -> Res
     let raw =
         state(app).engine().transcribe(&samples, settings.language.as_deref()).map_err(|e| engine(e.to_string()))?;
     let (text, removed) = if settings.collapse_loops { text::collapse_loops(&raw) } else { (raw.clone(), 0) };
+    let text = dictionary::replace(&dictionary::correct(&text, &settings.words), &settings.replacements);
     if text.is_empty() {
         let hint = "Parle un peu plus près du micro.".into();
         return Err(Failure { message: "Rien entendu", hint, screen: "settings" });
@@ -181,11 +185,26 @@ fn finish(app: &AppHandle, session: Session, paster: Option<&mut Paster>) -> Res
             let _ = paster.copy(&text);
         }
     }
-    let (view, seconds) = if removed > 0 {
+    let phrase = Phrase {
+        id: 0,
+        at: String::new(),
+        app: target.as_ref().map(|app| app.name.clone()),
+        text: text.clone(),
+        raw: (removed > 0).then(|| raw.clone()),
+        removed: removed as u32,
+        words: words as u32,
+        seconds,
+        model,
+    };
+    match history::record(&mut state(app).db(), target.as_ref(), &phrase, settings.keep_days) {
+        Ok(()) => drop(app.emit("phrases", ())),
+        Err(e) => eprintln!("historique : {e}"),
+    }
+    let (view, visible) = if removed > 0 {
         (View::Loop { app: target, text, raw, words, removed, pasted }, 6)
     } else {
         (View::Done { app: target, text, words, pasted }, if pasted { 2 } else { 4 })
     };
     overlay::show(app, view);
-    Ok(Instant::now() + Duration::from_secs(seconds))
+    Ok(Instant::now() + Duration::from_secs(visible))
 }

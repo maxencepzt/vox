@@ -5,6 +5,10 @@ export const formatSize = (bytes: number) => {
     : `${Math.max(1, Math.round(mb))} Mo`
 }
 
+/** « 14:32 ». */
+export const formatTime = (at: string) =>
+  new Date(at).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })
+
 /** « aujourd'hui, 14:32 » ou « 14 déc., 18:02 ». `at` est une heure locale ISO sans fuseau. */
 export const formatMoment = (at: string, now = new Date()) => {
   const date = new Date(at)
@@ -12,7 +16,7 @@ export const formatMoment = (at: string, now = new Date()) => {
     date.toDateString() === now.toDateString()
       ? "aujourd'hui"
       : date.toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' })
-  return `${day}, ${date.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })}`
+  return `${day}, ${formatTime(at)}`
 }
 
 export const plural = (count: number, one: string, many = `${one}s`) =>

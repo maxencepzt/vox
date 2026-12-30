@@ -13,6 +13,12 @@ pub enum Display {
 }
 
 #[derive(Serialize, Deserialize, Clone)]
+pub struct Replacement {
+    pub from: String,
+    pub to: String,
+}
+
+#[derive(Serialize, Deserialize, Clone)]
 #[serde(default, rename_all = "camelCase")]
 pub struct Settings {
     /// Modèle utilisé pour dicter.
@@ -30,6 +36,10 @@ pub struct Settings {
     /// Vide : le modèle devine la langue.
     pub language: Option<String>,
     pub collapse_loops: bool,
+    /// Jours pendant lesquels une phrase est gardée. 0 : jamais, vide : toujours.
+    pub keep_days: Option<u32>,
+    pub words: Vec<String>,
+    pub replacements: Vec<Replacement>,
 }
 
 impl Default for Settings {
@@ -49,6 +59,9 @@ impl Default for Settings {
             microphone: None,
             language: Some("fr".into()),
             collapse_loops: true,
+            keep_days: Some(30),
+            words: Vec::new(),
+            replacements: Vec::new(),
         }
     }
 }
