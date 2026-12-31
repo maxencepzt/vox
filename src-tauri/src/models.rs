@@ -22,6 +22,8 @@ pub enum Kind {
     Parakeet,
     Cohere,
     Whisper,
+    /// Relit le texte, n'écoute pas.
+    Cleanup,
 }
 
 struct RemoteFile {
@@ -48,6 +50,9 @@ pub struct Entry {
     revision: &'static str,
     files: &'static [RemoteFile],
 }
+
+/// Le seul modèle qui ne sert pas à dicter.
+pub const CLEANUP: &str = "spokenly-cleanup-1";
 
 const WHISPER_REPO: &str = "ggerganov/whisper.cpp";
 const WHISPER_REV: &str = "5359861c739e955e79d9a303bcbc70fb988958b1";
@@ -148,6 +153,23 @@ pub const CATALOG: &[Entry] = &[
         revision: WHISPER_REV,
         files: &[file("ggml-tiny.bin", 77_691_713, "be07e048e1e599ad46341c8d2a135645097a538221678b7acdd1b1919c6e1b21")],
     },
+    Entry {
+        id: CLEANUP,
+        name: "Spokenly Cleanup 1",
+        kind: Kind::Cleanup,
+        repo: "spokenly/cleanup-1-gguf",
+        revision: "79936c95e5c0ea9162ae7a435e64cb3127020e36",
+        files: &[
+            file(
+                "cleanup-1-q8_0.gguf",
+                639_442_784,
+                "66509e0fe1578d2ac4b0773c79a6c83e8d6f218618dfe11e4532beacd999b6e8",
+            ),
+            // Sa licence demande que ces deux-là suivent le modèle.
+            text("LICENSE", 11_358),
+            text("NOTICE", 554),
+        ],
+    },
 ];
 
 impl Entry {
@@ -227,7 +249,7 @@ impl Store {
         }
         let dir = self.root.join(id);
         Some(match Self::entry(id) {
-            Some(e) if e.kind == Kind::Whisper => (Kind::Whisper, dir.join(e.files[0].name)),
+            Some(e) if matches!(e.kind, Kind::Whisper | Kind::Cleanup) => (e.kind, dir.join(e.files[0].name)),
             Some(e) => (e.kind, dir),
             None => (Kind::Whisper, dir.join("model.bin")),
         })

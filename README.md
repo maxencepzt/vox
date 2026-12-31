@@ -3,6 +3,7 @@
 Dictée vocale 100 % locale pour macOS, Windows et Linux. Tu appuies sur un raccourci, tu parles, le texte arrive dans l'app où tu écrivais. Rien ne quitte ta machine.
 
 - Modèles à télécharger dans l'app : Parakeet V3, Cohere Transcribe, Whisper. Un modèle whisper.cpp (`.bin`) peut aussi s'importer.
+- Relecture en option, elle aussi sur l'ordinateur : enlève les « euh », écrit les nombres en chiffres et suit la phrase commencée. Elle utilise le modèle Spokenly Cleanup 1, par Spokenly.
 - Historique, statistiques, dictionnaire personnel, transcription de fichiers audio et vidéo.
 - Deux raisons de se connecter : télécharger un modèle, quand tu le demandes, et chercher une mise à jour, toutes les six heures. Rien d'autre n'est envoyé, et le mode hors ligne coupe les deux.
 

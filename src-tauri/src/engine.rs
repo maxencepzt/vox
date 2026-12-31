@@ -34,6 +34,7 @@ impl Engine {
             Kind::Parakeet => Loaded::Parakeet(Box::new(ParakeetModel::load(path, &Quantization::Int8)?)),
             Kind::Cohere => Loaded::Cohere(Box::new(CohereModel::load(path, &Quantization::Int4)?)),
             Kind::Whisper => Loaded::Whisper(Box::new(WhisperEngine::load(path)?)),
+            Kind::Cleanup => return Err(TranscribeError::Config("ce modèle ne sait pas écouter".into())),
         };
         self.current = Some((id.into(), model));
         Ok(())

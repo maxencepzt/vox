@@ -3,8 +3,11 @@
 
 use crate::{
     audio::{self, Recording},
-    cursor, dictionary,
+    cleanup::{self, Cleaner},
+    cursor::{self, Around},
+    dictionary,
     history::{self, Phrase},
+    models::CLEANUP,
     overlay::{self, View},
     settings::Settings,
     state::{said, state},
@@ -13,6 +16,7 @@ use crate::{
 };
 use std::{
     sync::mpsc::{Receiver, RecvTimeoutError, Sender, channel},
+    thread::JoinHandle,
     time::{Duration, Instant},
 };
 use tauri::{AppHandle, Emitter, Manager};
@@ -64,6 +68,8 @@ struct Session {
     settings: Settings,
     /// Une dictée lancée depuis Vox n'a pas d'app où coller : elle copie.
     paste: bool,
+    /// Le modèle de relecture, chargé pendant que l'utilisateur parle. Il occupe 2 Go : la dictée finie, il est libéré.
+    cleaner: Option<JoinHandle<cleanup::Answer<Cleaner>>>,
 }
 
 struct Failure {
@@ -221,13 +227,15 @@ fn listen(app: &AppHandle, button: Option<Option<String>>) -> Result<Session, Fa
     if !from_button {
         std::thread::spawn(cursor::prepare);
     }
+    let cleaner = state(app).models.locate(CLEANUP).filter(|_| settings.cleanup);
+    let cleaner = cleaner.map(|(_, path)| std::thread::spawn(move || Cleaner::load(&path)));
     overlay::show(app, View::Listening { app: target.clone() });
-    Ok(Session { recording, paste: !from_button, app: target, model, settings })
+    Ok(Session { recording, paste: !from_button, app: target, model, settings, cleaner })
 }
 
 /// Répond l'heure à laquelle cacher l'affichage.
 fn finish(app: &AppHandle, session: Session, paster: &mut Option<Paster>) -> Result<Instant, Failure> {
-    let Session { recording, app: target, model, settings, paste } = session;
+    let Session { recording, app: target, model, settings, paste, cleaner } = session;
     let (seconds, lost) = (recording.seconds(), recording.is_lost());
     if seconds < SHORTEST {
         return Ok(Instant::now());
@@ -245,16 +253,30 @@ fn finish(app: &AppHandle, session: Session, paster: &mut Option<Paster>) -> Res
         .map_err(engine)?;
     let (text, removed) = if settings.collapse_loops { text::collapse_loops(&raw) } else { (raw.clone(), 0) };
     let text = dictionary::replace(&dictionary::correct(&text, &settings.words), &settings.replacements);
-    let text = text::punctuate(&text, text::is_french(&text, settings.language.as_deref()));
     if text.is_empty() {
         let hint = "Parle un peu plus près du micro.".into();
         return Err(Failure { message: "Rien entendu", hint, screen: "settings" });
     }
+    let language = text::language(&text, settings.language.as_deref());
+    let around = if paste { cursor::around() } else { None }.unwrap_or_default();
+    let cleaner = cleaner.filter(|_| language.is_some_and(|language| cleanup::LANGUAGES.contains(&language)));
+    let cleaned = cleaner.and_then(|cleaner| clean(cleaner, &text, &around));
+    let changed = cleaned.as_ref().is_some_and(|cleaned| *cleaned != text);
+    let french = language == Some("fr");
+    // Le modèle de relecture connaît déjà le texte autour du curseur : il ne manque que les espaces.
+    let (text, fitted) = match cleaned {
+        Some(cleaned) => {
+            let text = text::punctuate(&cleaned, french);
+            (text.clone(), cursor::space(&text, &around))
+        }
+        None => {
+            let text = text::punctuate(&text, french);
+            (text.clone(), cursor::fit(&text, &around, &settings.words))
+        }
+    };
     let words = text::count_words(&text);
     let outcome = if paste {
         // Un collage raté laisse quand même le texte dans le presse-papiers.
-        let fitted =
-            cursor::around().map_or_else(|| text.clone(), |around| cursor::fit(&text, &around, &settings.words));
         clipboard(paster).and_then(|p| p.paste(app, &fitted, || overlay::show(app, View::Idle))).or_else(|e| {
             eprintln!("collage : {e}");
             copy(paster, &text).map(|()| Outcome::NoField)
@@ -267,7 +289,7 @@ fn finish(app: &AppHandle, session: Session, paster: &mut Option<Paster>) -> Res
         at: String::new(),
         app: target.as_ref().map(|app| app.name.clone()),
         text: text.clone(),
-        raw: (removed > 0).then(|| raw.clone()),
+        raw: (removed > 0 || changed).then(|| raw.clone()),
         removed: removed as u32,
         words: words as u32,
         seconds,
@@ -295,6 +317,15 @@ fn finish(app: &AppHandle, session: Session, paster: &mut Option<Paster>) -> Res
     };
     overlay::show(app, view);
     Ok(Instant::now() + Duration::from_secs(30))
+}
+
+/// Une relecture ratée ne doit jamais coûter la dictée : on garde alors le texte d'origine.
+fn clean(cleaner: JoinHandle<cleanup::Answer<Cleaner>>, text: &str, around: &Around) -> Option<String> {
+    let cleaned = cleaner.join().unwrap_or_else(|_| Err("chargement interrompu".into()));
+    cleaned.and_then(|mut cleaner| cleaner.clean(text, around)).unwrap_or_else(|e| {
+        eprintln!("relecture : {e}");
+        None
+    })
 }
 
 #[cfg(test)]

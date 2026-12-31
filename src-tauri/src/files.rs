@@ -136,7 +136,7 @@ fn clean(segments: Vec<Segment>, settings: &Settings) -> Vec<Segment> {
     }
     kept.retain(|s| !s.text.is_empty());
     let whole: Vec<&str> = kept.iter().map(|s| s.text.as_str()).collect();
-    let french = text::is_french(&whole.join(" "), settings.language.as_deref());
+    let french = text::language(&whole.join(" "), settings.language.as_deref()) == Some("fr");
     for segment in &mut kept {
         segment.text = text::punctuate(&segment.text, french);
     }

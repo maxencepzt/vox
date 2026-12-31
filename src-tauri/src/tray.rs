@@ -4,6 +4,7 @@ use crate::{
     audio, commands,
     dictation::{Dictation, Order},
     history::{self, PhraseQuery},
+    models::CLEANUP,
     settings::Settings,
     state::state,
     updates::Updates,
@@ -56,7 +57,8 @@ fn menu(app: &AppHandle) -> tauri::Result<Menu<Wry>> {
     let state = state(app);
     let settings = state.settings();
     let mut models_menu = SubmenuBuilder::new(app, "Modèle");
-    let installed = state.models.list();
+    let mut installed = state.models.list();
+    installed.retain(|model| model.id != CLEANUP);
     for model in &installed {
         let item = CheckMenuItemBuilder::with_id(format!("model:{}", model.id), model.name())
             .checked(settings.model.as_ref() == Some(&model.id));

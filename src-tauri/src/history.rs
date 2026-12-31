@@ -102,7 +102,9 @@ pub fn record(
         "INSERT INTO dictations (at, app, words, seconds) VALUES (?1, ?2, ?3, ?4)",
         params![at, phrase.app, phrase.words, phrase.seconds],
     )?;
-    for (word, count) in text::fillers(&phrase.text) {
+    // Le modèle de relecture retire les « du coup » : on compte ce qui a été dit. Une boucle, elle, compterait trop.
+    let spoken = phrase.raw.as_ref().filter(|_| phrase.removed == 0).unwrap_or(&phrase.text);
+    for (word, count) in text::fillers(spoken) {
         tx.execute(
             "INSERT INTO fillers (day, word, count) VALUES (?1, ?2, ?3)
              ON CONFLICT (day, word) DO UPDATE SET count = count + excluded.count",

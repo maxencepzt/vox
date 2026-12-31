@@ -9,12 +9,24 @@ pub struct Around {
     pub after: String,
 }
 
+impl Around {
+    /// La ligne du curseur. Une ligne vide commence une nouvelle phrase, quoi qu'il y ait au-dessus.
+    fn line(&self) -> (&str, &str) {
+        (self.before.rsplit('\n').next().unwrap_or_default(), self.after.split('\n').next().unwrap_or_default())
+    }
+
+    /// Pareil, sans l'invite d'un terminal : « ~/vox ❯ » n'est pas un début de phrase.
+    pub fn sentence(&self) -> (&str, &str) {
+        let (before, after) = self.line();
+        let written = |c: char| c.is_alphanumeric() || ",;:.?!…'’\"»)".contains(c);
+        (if before.trim_end().ends_with(written) { before } else { "" }, after)
+    }
+}
+
 /// Continue la phrase commencée avant le curseur : pas de majuscule, une espace si elle manque,
 /// et pas de point final si la phrase se poursuit après. `words` garde toujours son écriture.
 pub fn fit(text: &str, around: &Around, words: &[String]) -> String {
-    // Une ligne vide commence une nouvelle phrase, quoi qu'il y ait au-dessus.
-    let before = around.before.rsplit('\n').next().unwrap_or_default();
-    let after = around.after.split('\n').next().unwrap_or_default();
+    let (before, after) = around.line();
     // Une lettre, un chiffre ou une virgule : la phrase est en cours. Ni « . », ni l'invite d'un terminal (« % », « ❯ »).
     let continues = before.trim_end().ends_with(|c: char| c.is_alphanumeric() || matches!(c, ',' | ';' | '\'' | '’'));
     let mut out = if continues { lower_first(text, words) } else { text.to_owned() };
@@ -22,6 +34,13 @@ pub fn fit(text: &str, around: &Around, words: &[String]) -> String {
     if after.trim_start().starts_with(|c: char| c.is_lowercase() || matches!(c, ',' | ';' | ':' | '.' | '?' | '!')) {
         out.truncate(out.strip_suffix('.').map_or(out.len(), str::len));
     }
+    space(&out, around)
+}
+
+/// Ajoute les espaces qui manquent entre le texte et ce qui l'entoure.
+pub fn space(text: &str, around: &Around) -> String {
+    let (before, after) = around.line();
+    let mut out = text.to_owned();
     let word = |c: char| c.is_alphanumeric();
     if out.starts_with(word)
         && before.ends_with(|c: char| {
