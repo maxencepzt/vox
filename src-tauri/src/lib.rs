@@ -1,4 +1,5 @@
 mod audio;
+mod cleanup;
 mod commands;
 mod cursor;
 mod db;

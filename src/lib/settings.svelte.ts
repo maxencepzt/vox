@@ -11,6 +11,7 @@ let current = $state<Settings>({
   microphone: null,
   language: 'fr',
   collapseLoops: true,
+  cleanup: false,
   keepDays: 30,
   words: [],
   typingSpeed: 40,

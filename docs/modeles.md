@@ -29,6 +29,28 @@ Un fichier `.bin` de whisper.cpp peut aussi s'importer. Vox vérifie ses premier
 3. Pour une nouvelle famille, ajoute une variante à `Kind` et son chargement dans `engine.rs`.
 4. Télécharge-le depuis l'app et dicte une phrase avant d'ouvrir la PR.
 
+## La relecture
+
+« Spokenly Cleanup 1 », par Spokenly, ne sert pas à dicter : il relit le texte des autres modèles. C'est un Qwen3 de 0,6 milliard de paramètres, sous licence Apache 2.0. Vox le télécharge depuis le dépôt de Spokenly, avec sa licence et sa notice. Il est éteint tant que l'utilisateur ne l'a pas téléchargé.
+
+`cleanup.rs` le lance avec candle, une bibliothèque Rust, sur le processeur. Il lui donne le texte dicté et la phrase autour du curseur, dans le format qu'il a appris :
+
+```
+before: Je pense que
+text: Euh, tu as raison.
+out:
+```
+
+Il répond `tu as raison.`. À savoir avant d'y toucher :
+
+- **Seulement cinq langues** : français, anglais, allemand, espagnol, russe. Dans les autres, il change des mots (« L'hai visto » devenait « L'hai vuvo »). `text::language` les reconnaît, et une langue inconnue n'est pas relue.
+- **L'invite d'un terminal** (`~/vox ❯`) ne lui est pas donnée : il la prend pour un début de phrase.
+- **2 Go de mémoire** : candle garde plusieurs copies des poids. Le modèle se charge donc pendant que l'utilisateur parle, et il est libéré à la fin de chaque dictée.
+- **Jamais au prix de la dictée** : modèle absent, erreur, texte de plus de 400 mots environ ou réponse trop longue, c'est le texte d'origine qui est collé.
+- Il peut se tromper sur une correction parlée : « Non pas mardi, enfin mercredi » perd « mardi ». Le texte d'origine reste donc dans l'historique dès qu'il a changé quelque chose.
+
+Le test avec le vrai modèle se lance à la main : `VOX_TEST_CLEANUP=chemin/du/fichier.gguf cargo test --release cleanup -- --ignored`.
+
 ## Transcrire un fichier
 
 `files.rs` traite les fichiers un par un, sur son propre fil. `media.rs` lit l'audio, y compris celui d'une vidéo.

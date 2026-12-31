@@ -37,6 +37,8 @@ pub struct Settings {
     /// Vide : le modèle devine la langue.
     pub language: Option<String>,
     pub collapse_loops: bool,
+    /// Fait relire chaque dictée par le modèle de relecture.
+    pub cleanup: bool,
     /// Jours pendant lesquels une phrase est gardée. 0 : jamais, vide : toujours.
     pub keep_days: Option<u32>,
     pub words: Vec<String>,
@@ -62,6 +64,7 @@ impl Default for Settings {
             microphone: None,
             language: Some("fr".into()),
             collapse_loops: true,
+            cleanup: false,
             keep_days: Some(30),
             words: Vec::new(),
             typing_speed: 40,
