@@ -13,8 +13,8 @@ Exemple complet, quand on dicte « je prends dix minutes de retard » dans Mail 
 
 1. `shortcut.rs` reçoit l'appui et envoie un ordre au fil de dictée (`dictation.rs`).
 2. `audio.rs` ouvre le micro, `overlay.rs` montre la petite fenêtre, et le modèle se charge pendant qu'on parle.
-3. Au deuxième appui, `engine.rs` transcrit, `text.rs` coupe les répétitions et `dictionary.rs` corrige les mots.
-4. `target.rs` colle le texte dans Mail, puis remet l'ancien contenu du presse-papiers.
+3. Au deuxième appui, `engine.rs` transcrit, `text.rs` coupe les répétitions et `dictionary.rs` corrige les mots. Si la relecture est activée, `cleanup.rs` repasse dessus.
+4. `cursor.rs` l'adapte à la phrase déjà commencée, puis `target.rs` le colle dans Mail et remet l'ancien contenu du presse-papiers.
 5. `history.rs` enregistre la phrase, et l'accueil comme l'historique se mettent à jour.
 
 | Sujet                                               | Page                                         |

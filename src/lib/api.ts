@@ -11,6 +11,8 @@ export interface Settings {
   microphone: string | null
   language: string | null
   collapseLoops: boolean
+  /** Fait relire chaque dictée par le modèle de relecture. */
+  cleanup: boolean
   /** 0 : ne rien garder. Vide : tout garder. */
   keepDays: number | null
   words: string[]
@@ -81,7 +83,7 @@ export interface Phrase {
   at: string
   app: string | null
   text: string
-  /** Texte avant coupe, si des répétitions ont été retirées. */
+  /** Texte du modèle, si Vox en a coupé une boucle ou l'a relu. */
   raw: string | null
   removed: number
   words: number

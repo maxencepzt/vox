@@ -17,8 +17,13 @@
       }
     }),
   )
-  let disk = $derived(models.installed.reduce((sum, m) => sum + m.size, 0))
 </script>
+
+{#snippet progress(id: string, percent: number)}
+  <progress max="100" value={percent} aria-label="Téléchargement"></progress>
+  <span class="percent">{percent} %</span>
+  <button class="link" onclick={() => api.cancelDownload(id)}>Annuler</button>
+{/snippet}
 
 {#snippet rating(value: number | undefined)}
   <td>
@@ -37,8 +42,8 @@
   <header>
     <h1>Modèles</h1>
     <span class="mute">
-      {plural(models.installed.length, 'modèle installé', 'modèles installés')}{disk
-        ? `, ${formatSize(disk)}`
+      {plural(models.installed.length, 'modèle installé', 'modèles installés')}{models.disk
+        ? `, ${formatSize(models.disk)}`
         : ''}
     </span>
     <button class="btn" onclick={models.import}>Importer un modèle…</button>
@@ -80,11 +85,7 @@
                   <div class="mute">{model.note}</div>
                   <div class="actions">
                     {#if percent !== undefined}
-                      <progress max="100" value={percent} aria-label="Téléchargement"></progress>
-                      <span class="percent">{percent} %</span>
-                      <button class="link" onclick={() => api.cancelDownload(model.id)}>
-                        Annuler
-                      </button>
+                      {@render progress(model.id, percent)}
                     {:else if !ready}
                       <button
                         class="link"
@@ -130,6 +131,53 @@
     Notes sur 5, estimées pour comparer les modèles entre eux. Import possible au format whisper.cpp
     (.bin).
   </p>
+
+  <h2>Relecture</h2>
+  <section class="card review">
+    <div class="text">
+      <div class="name">
+        <strong>{models.cleanup.name}</strong><span class="mute">par Spokenly</span>
+      </div>
+      <p class="mute">
+        Relit chaque dictée sur ton ordinateur : enlève les « euh » et les reprises, écrit les
+        nombres en chiffres, continue la phrase déjà commencée. Français, anglais, allemand,
+        espagnol et russe, meilleur en anglais. Les autres langues sont collées sans relecture.
+      </p>
+      <div class="actions">
+        {#if models.cleanup.percent !== undefined}
+          {@render progress(models.cleanup.id, models.cleanup.percent)}
+        {:else if models.cleanup.ready}
+          <button
+            class="link danger"
+            aria-label="Supprimer {models.cleanup.name}"
+            onclick={() => models.remove(models.cleanup.id)}
+          >
+            <Icon name="trash" size={16} />Supprimer
+          </button>
+        {:else}
+          <button
+            class="link"
+            aria-label="Télécharger {models.cleanup.name}"
+            onclick={() => models.download(models.cleanup.id)}
+          >
+            <Icon name="download" size={16} />Télécharger
+          </button>
+        {/if}
+        <span class="mute">
+          {formatSize(models.cleanup.size)}, et 2 Go de mémoire le temps de la dictée
+        </span>
+      </div>
+    </div>
+    {#if models.cleanup.ready}
+      <button
+        class="switch"
+        role="switch"
+        aria-label="Relire chaque dictée"
+        aria-checked={settings.current.cleanup}
+        onclick={() => settings.change({ cleanup: !settings.current.cleanup })}
+      ></button>
+    {/if}
+  </section>
 </div>
 
 <style>
@@ -280,5 +328,21 @@
   }
   .foot {
     margin: 12px 4px 0;
+  }
+  h2 {
+    margin: 26px 4px 10px;
+  }
+  .review {
+    display: flex;
+    align-items: center;
+    gap: 24px;
+    padding: 18px 22px;
+  }
+  .review .text {
+    flex: 1;
+  }
+  .review p {
+    max-width: 70ch;
+    margin: 4px 0 0;
   }
 </style>

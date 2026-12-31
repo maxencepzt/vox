@@ -71,6 +71,8 @@ fn fold(text: &str) -> String {
             'ù' | 'û' | 'ü' => 'u',
             'ç' => 'c',
             '’' => '\'',
+            // « midi ? » s'écrit avec une espace insécable, que personne ne tape dans la recherche.
+            text::NO_BREAK => ' ',
             other => other,
         })
         .collect()
@@ -100,7 +102,9 @@ pub fn record(
         "INSERT INTO dictations (at, app, words, seconds) VALUES (?1, ?2, ?3, ?4)",
         params![at, phrase.app, phrase.words, phrase.seconds],
     )?;
-    for (word, count) in text::fillers(&phrase.text) {
+    // Le modèle de relecture retire les « du coup » : on compte ce qui a été dit. Une boucle, elle, compterait trop.
+    let spoken = phrase.raw.as_ref().filter(|_| phrase.removed == 0).unwrap_or(&phrase.text);
+    for (word, count) in text::fillers(spoken) {
         tx.execute(
             "INSERT INTO fillers (day, word, count) VALUES (?1, ?2, ?3)
              ON CONFLICT (day, word) DO UPDATE SET count = count + excluded.count",
@@ -234,6 +238,10 @@ mod tests {
             record(&mut db, None, &p, None).unwrap();
         }
         assert_eq!(texts(&db, PhraseQuery { search: "ETE".into(), ..Default::default() }), ["Été", "L'été arrive"]);
+        let question = phrase(None, &format!("Tu viens{}?", text::NO_BREAK));
+        record(&mut db, None, &question, None).unwrap();
+        assert_eq!(texts(&db, PhraseQuery { search: "viens ?".into(), ..Default::default() }).len(), 1);
+        forget(&db, 4).unwrap();
         assert_eq!(texts(&db, PhraseQuery { search: "%".into(), ..Default::default() }), ["Il fait 100 % beau"]);
         assert_eq!(texts(&db, PhraseQuery { app: Some("Mail".into()), ..Default::default() }), ["L'été arrive"]);
         let others = PhraseQuery { exclude: vec!["Mail".into(), "Notion".into()], ..Default::default() };

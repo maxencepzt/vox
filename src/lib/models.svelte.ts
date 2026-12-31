@@ -86,7 +86,11 @@ const CATALOG: CatalogModel[] = [
   },
 ]
 
-let installed = $state<InstalledModel[]>([])
+/** Le seul modèle qui ne sert pas à dicter : il relit. */
+const CLEANUP = { id: 'spokenly-cleanup-1', name: 'Spokenly Cleanup 1', size: 639_454_696 }
+
+let found = $state<InstalledModel[]>([])
+let installed = $derived(found.filter((m) => m.id !== CLEANUP.id))
 let downloads = $state<Record<string, number>>({})
 
 void listen<{ id: string; percent: number }>('download', ({ payload }) => {
@@ -94,13 +98,22 @@ void listen<{ id: string; percent: number }>('download', ({ payload }) => {
 })
 
 const nameOf = (id: string) =>
-  CATALOG.find((m) => m.id === id)?.name ??
+  [...CATALOG, CLEANUP].find((m) => m.id === id)?.name ??
   installed.find((m) => m.id === id)?.imported ??
   'Modèle supprimé'
 
 export const models = {
   get installed() {
     return installed
+  },
+  /** Le modèle de relecture. */
+  get cleanup() {
+    const ready = found.some((m) => m.id === CLEANUP.id)
+    return { ...CLEANUP, ready, percent: downloads[CLEANUP.id] }
+  },
+  /** Place prise sur le disque, relecture comprise. */
+  get disk() {
+    return found.reduce((sum, m) => sum + m.size, 0)
   },
   get downloads() {
     return downloads
@@ -120,7 +133,7 @@ export const models = {
   },
   nameOf,
   async load() {
-    installed = (await attempt(api.models())) ?? installed
+    found = (await attempt(api.models())) ?? found
   },
   async download(id: string) {
     downloads[id] = 0
@@ -128,11 +141,13 @@ export const models = {
     delete downloads[id]
     if (!done) return
     await models.load()
-    if (!settings.current.model) await settings.change({ model: id })
+    if (id === CLEANUP.id) await settings.change({ cleanup: true })
+    else if (!settings.current.model) await settings.change({ model: id })
     toast.show(`${nameOf(id)} est prêt`)
   },
   async remove(id: string) {
     const name = nameOf(id)
+    if (id === CLEANUP.id) await settings.change({ cleanup: false })
     await attempt(api.deleteModel(id).then(() => toast.show(`${name} supprimé`)))
     await models.load()
   },

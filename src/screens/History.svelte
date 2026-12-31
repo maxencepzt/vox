@@ -161,7 +161,7 @@
               </div>
               <p class="text">{phrase.text}</p>
               {#if phrase.raw}
-                {@render loop(phrase, opened.has(phrase.id))}
+                {@render original(phrase, opened.has(phrase.id))}
               {/if}
             </div>
             <button
@@ -198,11 +198,15 @@
   {/if}
 </div>
 
-{#snippet loop(phrase: Phrase, open: boolean)}
+{#snippet original(phrase: Phrase, open: boolean)}
   <div class="loop well">
     <div class="cut">
       <span>
-        Boucle coupée, {plural(phrase.removed, 'répétition retirée', 'répétitions retirées')}
+        {#if phrase.removed}
+          Boucle coupée, {plural(phrase.removed, 'répétition retirée', 'répétitions retirées')}
+        {:else}
+          Texte relu
+        {/if}
       </span>
       <button
         class="btn"

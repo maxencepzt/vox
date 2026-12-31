@@ -1,5 +1,7 @@
 mod audio;
+mod cleanup;
 mod commands;
+mod cursor;
 mod db;
 mod dictation;
 mod dictionary;
