@@ -3,7 +3,7 @@
 
 use crate::{
     audio::{self, Recording},
-    dictionary,
+    cursor, dictionary,
     history::{self, Phrase},
     overlay::{self, View},
     settings::Settings,
@@ -218,6 +218,9 @@ fn listen(app: &AppHandle, button: Option<Option<String>>) -> Result<Session, Fa
     std::thread::spawn(move || {
         drop(state(&handle).engine_with(&id));
     });
+    if !from_button {
+        std::thread::spawn(cursor::prepare);
+    }
     overlay::show(app, View::Listening { app: target.clone() });
     Ok(Session { recording, paste: !from_button, app: target, model, settings })
 }
@@ -250,7 +253,9 @@ fn finish(app: &AppHandle, session: Session, paster: &mut Option<Paster>) -> Res
     let words = text::count_words(&text);
     let outcome = if paste {
         // Un collage raté laisse quand même le texte dans le presse-papiers.
-        clipboard(paster).and_then(|p| p.paste(app, &text, || overlay::show(app, View::Idle))).or_else(|e| {
+        let fitted =
+            cursor::around().map_or_else(|| text.clone(), |around| cursor::fit(&text, &around, &settings.words));
+        clipboard(paster).and_then(|p| p.paste(app, &fitted, || overlay::show(app, View::Idle))).or_else(|e| {
             eprintln!("collage : {e}");
             copy(paster, &text).map(|()| Outcome::NoField)
         })
