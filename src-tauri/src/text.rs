@@ -63,6 +63,52 @@ pub fn fillers(text: &str) -> Vec<(&'static str, u32)> {
     FILLERS.iter().map(|f| (*f, count(f))).filter(|(_, n)| *n > 0).collect()
 }
 
+/// Mots très courants d'une seule des deux langues. Ceux que l'espagnol ou l'italien partagent avec
+/// le français (« la », « que », « tu ») n'y sont pas.
+const FRENCH: &str = " je il elle nous vous ils elles les une des du et est qui pas pour dans ce cette ces ça sur avec \
+    mon mes ton tes ses au aux où mais donc quand comme très bien oui ai sont était être avoir fait faire peux peut \
+    veux vais va merci bonjour salut quoi comment pourquoi j c l n qu ";
+const ENGLISH: &str = " the i you he she it we they is are was were be to of and that this for with not do does did have \
+    has can could would will my your our what when where how why if there here yes hello thanks please ";
+
+/// Le texte est-il en français ? Un modèle suit la langue parlée, pas forcément celle des réglages :
+/// `language` ne sert qu'à trancher une phrase trop courte.
+pub fn is_french(text: &str, language: Option<&str>) -> bool {
+    let text = text.to_lowercase();
+    let count = |list: &str| {
+        text.split(|c: char| !c.is_alphabetic()).filter(|w| !w.is_empty() && list.contains(&format!(" {w} "))).count()
+    };
+    let (french, english) = (count(FRENCH), count(ENGLISH));
+    french > english || (french == english && language == Some("fr"))
+}
+
+/// Écrit la ponctuation comme il faut. Les modèles la collent toujours à l'anglaise : « Tu viens? ».
+/// L'espace est insécable, pour que le signe ne passe pas seul à la ligne.
+pub fn punctuate(text: &str, french: bool) -> String {
+    let text = text.replace("...", "…");
+    if !french {
+        return text;
+    }
+    let mut out = String::with_capacity(text.len() + 8);
+    let mut chars = text.chars().peekable();
+    while let Some(c) = chars.next() {
+        // Ni « 10:30 », ni « https://».
+        let ends = chars.peek().is_none_or(|next| !next.is_alphanumeric() && !matches!(next, '/' | ':'));
+        if matches!(c, '?' | '!' | ':' | ';') && ends {
+            let kept = out.trim_end_matches([' ', NO_BREAK]).len();
+            if out[..kept].ends_with(|last: char| last.is_alphanumeric() || matches!(last, '»' | ')' | '"' | '%' | '…'))
+            {
+                out.truncate(kept);
+                out.push(NO_BREAK);
+            }
+        }
+        out.push(c);
+    }
+    out
+}
+
+pub const NO_BREAK: char = '\u{a0}';
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -91,6 +137,24 @@ mod tests {
         for text in ["C'est très très très bien.", "Non, non, non, pas ça.", "Un deux un deux test.", ""] {
             assert_eq!(collapse_loops(text), (text.into(), 0));
         }
+    }
+
+    #[test]
+    fn the_language_comes_from_the_words_then_from_the_settings() {
+        assert!(is_french("Est-ce que tu peux me renvoyer le fichier?", Some("en")));
+        assert!(!is_french("Can you send me the file before noon?", Some("fr")));
+        assert!(!is_french("¿Puedes enviarme la carta que tienes?", None));
+        assert!(is_french("Incroyable!", Some("fr")));
+        assert!(!is_french("Incroyable!", None));
+    }
+
+    #[test]
+    fn french_marks_get_a_space_that_does_not_break() {
+        let french = |text| punctuate(text, true).replace(NO_BREAK, "_");
+        assert_eq!(french("Tu viens? Oui! Deux choses: un; deux."), "Tu viens_? Oui_! Deux choses_: un_; deux.");
+        assert_eq!(french("Quoi?! Tu viens ? « Ah » !"), "Quoi_?! Tu viens_? « Ah »_!");
+        assert_eq!(french("À 10:30 sur https://vox.fr/?a=b ..."), "À 10:30 sur https://vox.fr/?a=b …");
+        assert_eq!(punctuate("Really? I don't know...", false), "Really? I don't know…");
     }
 
     #[test]

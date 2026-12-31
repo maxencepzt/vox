@@ -71,6 +71,8 @@ fn fold(text: &str) -> String {
             'ù' | 'û' | 'ü' => 'u',
             'ç' => 'c',
             '’' => '\'',
+            // « midi ? » s'écrit avec une espace insécable, que personne ne tape dans la recherche.
+            text::NO_BREAK => ' ',
             other => other,
         })
         .collect()
@@ -234,6 +236,10 @@ mod tests {
             record(&mut db, None, &p, None).unwrap();
         }
         assert_eq!(texts(&db, PhraseQuery { search: "ETE".into(), ..Default::default() }), ["Été", "L'été arrive"]);
+        let question = phrase(None, &format!("Tu viens{}?", text::NO_BREAK));
+        record(&mut db, None, &question, None).unwrap();
+        assert_eq!(texts(&db, PhraseQuery { search: "viens ?".into(), ..Default::default() }).len(), 1);
+        forget(&db, 4).unwrap();
         assert_eq!(texts(&db, PhraseQuery { search: "%".into(), ..Default::default() }), ["Il fait 100 % beau"]);
         assert_eq!(texts(&db, PhraseQuery { app: Some("Mail".into()), ..Default::default() }), ["L'été arrive"]);
         let others = PhraseQuery { exclude: vec!["Mail".into(), "Notion".into()], ..Default::default() };
