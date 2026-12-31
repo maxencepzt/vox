@@ -23,7 +23,7 @@ Le réglage « Basculer » coupe le deuxième geste.
 3. **Transcription** : un long enregistrement est coupé aux silences, en morceaux de 28 secondes au plus. Au-delà, les modèles perdent le fil.
 4. **Répétitions (`text.rs`)** : un modèle peut boucler et écrire vingt fois la même phrase. Une suite de mots est vue comme une boucle à partir de 6 répétitions pour un mot, 4 pour deux mots, 3 au-delà. « Très très très bien » n'est donc pas touché. Le texte brut reste consultable dans l'historique.
 5. **Dictionnaire (`dictionary.rs`)** : d'abord les mots à bien écrire, avec une tolérance (« spoken lit » devient « Spokenly »), puis les remplacements exacts. Un mot de moins de 6 lettres doit tomber juste, sinon il ressemblerait à trop d'autres.
-6. **Ponctuation (`text.rs`)** : Parakeet choisit bien ses signes selon l'intonation, mais il les colle toujours à l'anglaise. En français, `? ! : ;` reçoivent une espace insécable, et « ... » devient « … ». La langue vient des mots du texte, pas des réglages, car le modèle suit la langue parlée. Le réglage ne tranche que les phrases trop courtes.
+6. **Ponctuation (`text.rs`)** : Parakeet connaît 25 langues et suit leur usage, jusqu'au « ¿ » espagnol. Une seule exception mesurée, le français, où il colle tout à l'anglaise : `? ! : ;` y reçoivent donc une espace insécable. Partout, « ... » devient « … ». La langue vient des mots du texte, car le modèle suit la langue parlée, pas les réglages. Ceux-ci ne tranchent que les phrases trop courtes.
 7. **Curseur (`cursor.rs`)** : le texte s'adapte à ce qui l'entoure dans l'autre app (voir [collage.md](collage.md)).
 8. **Arrivée** : le texte est collé, puis enregistré. L'historique garde la phrase telle que dictée, sans l'adaptation au curseur.
 
