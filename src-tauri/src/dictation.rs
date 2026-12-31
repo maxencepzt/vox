@@ -242,6 +242,7 @@ fn finish(app: &AppHandle, session: Session, paster: &mut Option<Paster>) -> Res
         .map_err(engine)?;
     let (text, removed) = if settings.collapse_loops { text::collapse_loops(&raw) } else { (raw.clone(), 0) };
     let text = dictionary::replace(&dictionary::correct(&text, &settings.words), &settings.replacements);
+    let text = text::punctuate(&text, text::is_french(&text, settings.language.as_deref()));
     if text.is_empty() {
         let hint = "Parle un peu plus près du micro.".into();
         return Err(Failure { message: "Rien entendu", hint, screen: "settings" });

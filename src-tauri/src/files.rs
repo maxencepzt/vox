@@ -116,7 +116,7 @@ fn transcribe(app: &AppHandle, job: &Job) -> Result<Option<(f32, Vec<Segment>)>,
     Ok(Some((samples.len() as f32 / audio::RATE as f32, clean(segments, &settings))))
 }
 
-/// Applique le dictionnaire et retire les boucles, y compris une même phrase répétée d'un segment à l'autre.
+/// Applique le dictionnaire, soigne la ponctuation et retire les boucles, y compris une même phrase répétée d'un segment à l'autre.
 fn clean(segments: Vec<Segment>, settings: &Settings) -> Vec<Segment> {
     let same = |a: &Segment, b: &Segment| text::key(&a.text) == text::key(&b.text);
     let mut kept = Vec::new();
@@ -135,6 +135,11 @@ fn clean(segments: Vec<Segment>, settings: &Settings) -> Vec<Segment> {
             dictionary::replace(&dictionary::correct(&segment.text, &settings.words), &settings.replacements);
     }
     kept.retain(|s| !s.text.is_empty());
+    let whole: Vec<&str> = kept.iter().map(|s| s.text.as_str()).collect();
+    let french = text::is_french(&whole.join(" "), settings.language.as_deref());
+    for segment in &mut kept {
+        segment.text = text::punctuate(&segment.text, french);
+    }
     kept
 }
 
@@ -253,7 +258,7 @@ mod tests {
             segment(0.0, "Bonjour."),
             segment(2.0, "Merci."),
             segment(4.0, "merci"),
-            segment(6.0, "Merci !"),
+            segment(6.0, "Merci\u{a0}!"),
             segment(8.0, "Oui."),
             segment(10.0, "Oui."),
         ];
