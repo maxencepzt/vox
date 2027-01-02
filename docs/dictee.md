@@ -30,6 +30,20 @@ Le réglage « Basculer » coupe le deuxième geste.
 
 Une dictée de moins de 0,3 seconde est ignorée : c'est un geste involontaire.
 
+## Le texte en direct
+
+Le réglage « Texte en direct », éteint par défaut, écrit les mots dans la petite fenêtre pendant que l'utilisateur parle. **Il ne sert qu'à l'affichage** : à la fin, tout l'enregistrement est transcrit comme d'habitude, et c'est ce texte qui est collé, une seule fois.
+
+`live.rs` tourne sur son propre fil, à côté de la dictée. Après chaque demi-seconde de repos, il transcrit la phrase en cours et envoie l'événement `heard`.
+
+- **Un mot s'affiche quand deux passes de suite l'ont entendu.** Parakeet invente la fin d'une phrase coupée : « dans Photoshop, une page de photos » avant d'entendre « une claire et une sombre ». Le texte a donc deux ou trois mots de retard, mais il ne recule jamais.
+- **Une phrase est figée à la première pause** de 0,4 seconde, ou après 12 secondes sans pause. Une passe reste ainsi courte. Une coupure sans pause peut laisser un point ou une majuscule de trop, à l'écran seulement.
+- **La dictée passe toujours avant.** Le direct ne charge aucun modèle et n'attend jamais son tour (`engine_if_free`). À la fin, il s'arrête, et le collage attend au plus la passe en cours : 0,24 seconde mesurée sur un M4 Pro.
+- **Parakeet seulement.** Cohere met jusqu'à 1,9 seconde par passe, autant de retard pour le collage. Whisper n'a pas été mesuré.
+- Les lecteurs d'écran ignorent ce texte : lu à voix haute, il entrerait dans le micro.
+
+Le test avec le vrai modèle rejoue un enregistrement comme s'il était dicté. La commande est au-dessus du test, dans `live.rs`.
+
 ## La petite fenêtre
 
 `overlay.rs` gère la fenêtre, `src/overlay/` son contenu. Elle existe dès le lancement et reste cachée entre deux dictées, pour apparaître tout de suite.
@@ -38,7 +52,7 @@ Une dictée de moins de 0,3 seconde est ignorée : c'est un geste involontaire.
 - Sur macOS, elle devient un panneau (`NSPanel`), seul moyen de passer au-dessus d'une app en plein écran.
 - macOS peut la détacher de certains bureaux, et elle ne s'y affiche alors plus. `join_all_spaces` vide donc son réglage de bureaux quand elle se cache et le remet juste avant de l'afficher : c'est ce changement qui la replace partout, réécrire la même valeur ne fait rien.
 - Les clics la traversent, sauf quand elle montre un bouton ou un texte à glisser.
-- Rust envoie l'événement `dictation` avec l'état (`listening`, `transcribing`, `done`, `loop`, `error`) et la forme choisie : panneau, encoche, Dynamic Island ou capsule. `level` donne le volume, environ 16 fois par seconde.
+- Rust envoie l'événement `dictation` avec l'état (`listening`, `transcribing`, `done`, `loop`, `error`) et la forme choisie : panneau, encoche, Dynamic Island ou capsule. `level` donne le volume, environ 16 fois par seconde. `heard` donne le texte en direct, s'il est activé : trois lignes au plus, les derniers mots restent visibles.
 
 Quand le texte est collé, elle se ferme aussitôt. Sans champ où coller, elle reste et le texte se glisse à la souris.
 
