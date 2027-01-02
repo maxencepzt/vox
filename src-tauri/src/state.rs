@@ -8,7 +8,7 @@ use rusqlite::Connection;
 use std::{
     collections::HashMap,
     path::Path,
-    sync::{Arc, Mutex, MutexGuard, atomic::AtomicBool},
+    sync::{Arc, Mutex, MutexGuard, TryLockError, atomic::AtomicBool},
 };
 use tauri::Manager;
 
@@ -41,6 +41,16 @@ impl AppState {
         let (kind, path) = self.models.locate(model).ok_or("Modèle introuvable")?;
         engine.load(model, kind, &path).map_err(|e| e.to_string())?;
         Ok(engine)
+    }
+
+    /// Le moteur, seulement s'il est libre et que ce modèle y est déjà : n'attend pas et ne charge rien.
+    pub fn engine_if_free(&self, model: &str) -> Option<MutexGuard<'_, Engine>> {
+        let engine = match self.engine.try_lock() {
+            Ok(engine) => engine,
+            Err(TryLockError::Poisoned(e)) => e.into_inner(),
+            Err(TryLockError::WouldBlock) => return None,
+        };
+        engine.has(model).then_some(engine)
     }
 
     pub fn engine(&self) -> MutexGuard<'_, Engine> {

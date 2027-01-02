@@ -8,6 +8,7 @@ mod dictionary;
 mod engine;
 mod files;
 mod history;
+mod live;
 mod media;
 mod models;
 #[cfg(target_os = "macos")]

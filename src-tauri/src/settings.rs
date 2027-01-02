@@ -37,6 +37,8 @@ pub struct Settings {
     /// Vide : le modèle devine la langue.
     pub language: Option<String>,
     pub collapse_loops: bool,
+    /// Écrit les mots dans la petite fenêtre pendant que l'utilisateur parle.
+    pub live_text: bool,
     /// Fait relire chaque dictée par le modèle de relecture.
     pub cleanup: bool,
     /// Jours pendant lesquels une phrase est gardée. 0 : jamais, vide : toujours.
@@ -64,6 +66,7 @@ impl Default for Settings {
             microphone: None,
             language: Some("fr".into()),
             collapse_loops: true,
+            live_text: false,
             cleanup: false,
             keep_days: Some(30),
             words: Vec::new(),

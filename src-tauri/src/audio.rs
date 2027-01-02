@@ -7,6 +7,7 @@ use cpal::{
 use rubato::{Fft, FixedSync, Resampler, audioadapter::Adapter, audioadapter_buffers::direct::SequentialSliceOfVecs};
 use serde::Serialize;
 use std::{
+    ops::Range,
     sync::{
         Arc, Mutex,
         atomic::{AtomicBool, Ordering},
@@ -82,10 +83,33 @@ impl Recording {
         self.lost.load(Ordering::Relaxed)
     }
 
+    /// Pour lire le son depuis un autre fil, sans arrêter l'enregistrement.
+    pub fn listener(&self) -> Listener {
+        Listener { samples: self.samples.clone(), rate: self.rate }
+    }
+
     pub fn finish(self) -> Result<Vec<f32>, String> {
         drop(self.stream);
         let samples = std::mem::take(&mut *self.samples.lock().unwrap());
         resample(samples, self.rate)
+    }
+}
+
+pub struct Listener {
+    samples: Arc<Mutex<Vec<f32>>>,
+    rate: usize,
+}
+
+impl Listener {
+    /// Le son reçu depuis cette position, à 16 kHz. Vide une fois l'enregistrement fini.
+    pub fn since(&self, start: usize) -> Result<Vec<f32>, String> {
+        let samples = self.samples.lock().unwrap().get(start..).unwrap_or_default().to_vec();
+        resample(samples, self.rate)
+    }
+
+    /// Traduit une longueur à 16 kHz en position pour `since`.
+    pub fn position(&self, length: usize) -> usize {
+        length * self.rate / RATE
     }
 }
 
@@ -136,19 +160,40 @@ pub fn resample(samples: Vec<f32>, rate: usize) -> Result<Vec<f32>, String> {
     Ok((0..output.frames()).filter_map(|i| output.read_sample(0, i)).collect())
 }
 
+const FRAME: usize = RATE / 10;
+
+fn energy(samples: &[f32]) -> f32 {
+    samples.iter().map(|s| s * s).sum()
+}
+
+/// Le milieu du dixième de seconde le plus calme de `range`.
+pub fn quietest(samples: &[f32], range: Range<usize>) -> usize {
+    let frames = samples[range.clone()].as_chunks::<FRAME>().0.iter().map(|frame| energy(frame)).enumerate();
+    let quietest = frames.min_by(|(_, a), (_, b)| a.total_cmp(b)).map_or(0, |(frame, _)| frame);
+    range.start + quietest * FRAME + FRAME / 2
+}
+
+/// La voix vient de s'arrêter : 0,4 seconde cent fois plus faible que le moment le plus fort.
+/// Comparer au lieu de fixer un seuil marche avec un micro faible comme avec un micro fort.
+pub fn ends_with_pause(samples: &[f32]) -> bool {
+    const PAUSE: usize = 4;
+    if samples.len() < 15 * FRAME {
+        return false;
+    }
+    let loudest = samples.as_chunks::<FRAME>().0.iter().map(|frame| energy(frame)).fold(0.0, f32::max);
+    energy(&samples[samples.len() - PAUSE * FRAME..]) < loudest * PAUSE as f32 / 100.0
+}
+
 /// Coupe un long enregistrement aux silences : les modèles perdent le fil au-delà d'une trentaine de secondes.
 /// Répond les bornes de chaque morceau, qui couvrent tout l'enregistrement.
-pub fn split_at_pauses(samples: &[f32]) -> Vec<std::ops::Range<usize>> {
+pub fn split_at_pauses(samples: &[f32]) -> Vec<Range<usize>> {
     const LONGEST: usize = 28 * RATE;
     const SEARCH: usize = 8 * RATE;
-    const FRAME: usize = RATE / 10;
     let mut parts = Vec::new();
     let mut start = 0;
     while samples.len() - start > LONGEST {
         let from = start + LONGEST - SEARCH;
-        let energy = |frame: usize| -> f32 { samples[from + frame * FRAME..][..FRAME].iter().map(|s| s * s).sum() };
-        let quietest = (0..SEARCH / FRAME).min_by(|a, b| energy(*a).total_cmp(&energy(*b))).unwrap_or(0);
-        let end = from + quietest * FRAME + FRAME / 2;
+        let end = quietest(samples, from..start + LONGEST);
         parts.push(start..end);
         start = end;
     }
@@ -187,6 +232,25 @@ mod tests {
     fn a_short_recording_stays_whole() {
         assert_eq!(split_at_pauses(&tone(RATE, 3)).as_slice(), std::slice::from_ref(&(0..3 * RATE)));
         assert_eq!(split_at_pauses(&[]).len(), 1);
+    }
+
+    #[test]
+    fn a_pause_is_heard_whatever_the_volume() {
+        for volume in [1.0, 0.02] {
+            let mut samples: Vec<f32> = tone(RATE, 3).iter().map(|s| s * volume).collect();
+            assert!(!ends_with_pause(&samples));
+            samples.extend(tone(RATE, 1).iter().map(|s| s * volume * 0.05));
+            assert!(ends_with_pause(&samples));
+        }
+        assert!(!ends_with_pause(&[0.0; RATE]));
+    }
+
+    #[test]
+    fn a_listener_reads_the_rest_at_the_rate_of_the_models() {
+        let listener = Listener { samples: Arc::new(Mutex::new(tone(48_000, 3))), rate: 48_000 };
+        assert_eq!(listener.since(listener.position(2 * RATE)).unwrap().len(), RATE);
+        listener.samples.lock().unwrap().clear();
+        assert!(listener.since(48_000).unwrap().is_empty());
     }
 
     #[test]
