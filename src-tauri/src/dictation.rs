@@ -7,6 +7,7 @@ use crate::{
     cursor::{self, Around},
     dictionary,
     history::{self, Phrase},
+    live::{self, Live},
     models::CLEANUP,
     overlay::{self, View},
     settings::Settings,
@@ -66,6 +67,7 @@ struct Session {
     app: Option<ActiveApp>,
     model: String,
     settings: Settings,
+    live: Option<Live>,
     /// Une dictée lancée depuis Vox n'a pas d'app où coller : elle copie.
     paste: bool,
     /// Le modèle de relecture, chargé pendant que l'utilisateur parle. Il occupe 2 Go : la dictée finie, il est libéré.
@@ -230,12 +232,15 @@ fn listen(app: &AppHandle, button: Option<Option<String>>) -> Result<Session, Fa
     let cleaner = state(app).models.locate(CLEANUP).filter(|_| settings.cleanup);
     let cleaner = cleaner.map(|(_, path)| std::thread::spawn(move || Cleaner::load(&path)));
     overlay::show(app, View::Listening { app: target.clone() });
-    Ok(Session { recording, paste: !from_button, app: target, model, settings, cleaner })
+    let live = live::start(app, recording.listener(), &model, &settings);
+    Ok(Session { recording, live, paste: !from_button, app: target, model, settings, cleaner })
 }
 
 /// Répond l'heure à laquelle cacher l'affichage.
 fn finish(app: &AppHandle, session: Session, paster: &mut Option<Paster>) -> Result<Instant, Failure> {
-    let Session { recording, app: target, model, settings, paste, cleaner } = session;
+    let Session { recording, live, app: target, model, settings, paste, cleaner } = session;
+    // Avant tout le reste : la transcription finale a besoin du modèle.
+    drop(live);
     let (seconds, lost) = (recording.seconds(), recording.is_lost());
     if seconds < SHORTEST {
         return Ok(Instant::now());

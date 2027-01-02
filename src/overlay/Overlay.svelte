@@ -11,11 +11,13 @@
   let theme = $state(savedTheme())
   let levels = $state<number[]>([])
   let elapsed = $state(0)
+  let heard = $state('')
 
   void listen<DictationEvent>('dictation', ({ payload }) => {
     if (payload.state === 'listening') {
       levels = []
       elapsed = 0
+      heard = ''
       // L'autre fenêtre a pu changer de thème depuis la dernière dictée.
       theme = savedTheme()
     }
@@ -23,6 +25,10 @@
   })
   void listen<number>('level', ({ payload }) => {
     levels = [...levels.slice(1 - BARS), payload]
+  })
+
+  void listen<string>('heard', ({ payload }) => {
+    heard = payload
   })
 
   $effect(() => {
@@ -55,6 +61,7 @@
         {theme}
         {elapsed}
         level={levels}
+        heard={view.state === 'listening' || view.state === 'transcribing' ? heard : ''}
         oncopyraw={view.state === 'loop' ? () => api.copyText(view.raw!) : undefined}
         onsettings={view.state === 'error' ? () => api.openScreen(view.screen!) : undefined}
         onallow={() => api.askPermission('paste')}

@@ -11,6 +11,8 @@ export interface Settings {
   microphone: string | null
   language: string | null
   collapseLoops: boolean
+  /** Écrit les mots dans la petite fenêtre pendant que l'utilisateur parle. */
+  liveText: boolean
   /** Fait relire chaque dictée par le modèle de relecture. */
   cleanup: boolean
   /** 0 : ne rien garder. Vide : tout garder. */

@@ -23,6 +23,8 @@
     app?: { name: string; icon: string | null } | null
     elapsed: number
     text?: string
+    /** Ce que Vox a compris jusqu'ici, pendant que l'utilisateur parle. */
+    heard?: string
     removed?: number
     forbidden?: boolean
     message?: string
@@ -41,6 +43,7 @@
     app,
     elapsed,
     text = '',
+    heard = '',
     removed = 0,
     forbidden = false,
     message = '',
@@ -90,6 +93,13 @@
   </span>
 {/snippet}
 
+{#snippet live()}
+  {#if heard}
+    <!-- Caché aux lecteurs d'écran : lu à voix haute, il se mêlerait à la dictée. -->
+    <div class="heard" aria-hidden="true"><p>{heard}</p></div>
+  {/if}
+{/snippet}
+
 {#snippet clock()}
   <span class="clock" aria-hidden="true">{formatClock(elapsed)}</span>
 {/snippet}
@@ -135,7 +145,7 @@
   {#if state === 'listening'}<span class="announce">Vox t'écoute</span>{/if}
 
   {#if shape === 'panel'}
-    <div class="panel">
+    <div class={['panel', { tall: heard }]}>
       <div class="head">
         {@render appIcon(28)}
         <strong class="ellipsis">{name}</strong>
@@ -145,6 +155,7 @@
           {:else}{label}{/if}
         </span>
       </div>
+      {@render live()}
       <div class="body">
         {#if state === 'listening' || state === 'transcribing'}
           {@render meter(LONG)}
@@ -156,12 +167,18 @@
       </div>
     </div>
   {:else if shape !== 'capsule'}
-    <div class={['notch', { mac, small: state === 'listening', island: shape === 'island' }]}>
+    <div
+      class={['notch', { mac, small: state === 'listening' && !heard, island: shape === 'island' }]}
+    >
       <div class="top">
         {@render symbol()}
         {#if state === 'listening'}{@render clock()}{:else}{@render appIcon(24)}{/if}
       </div>
-      {#if state !== 'listening'}
+      {@render live()}
+      {#if heard}
+        <!-- Une ligne de plus ferait sauter la fenêtre juste avant le collage : les points suffisent. -->
+        {#if state === 'transcribing'}<span class="announce">{label}</span>{/if}
+      {:else if state !== 'listening'}
         <div class="bottom">
           <span class="ellipsis">{label}</span>
           {@render action()}
@@ -169,7 +186,8 @@
       {/if}
     </div>
   {:else}
-    <div class="capsule">
+    <div class={['capsule', { tall: heard }]}>
+      {@render live()}
       {@render symbol()}
       {#if state === 'listening'}
         {@render clock()}
@@ -271,6 +289,30 @@
     flex: 1;
   }
 
+  .panel.tall {
+    gap: 8px;
+    height: auto;
+  }
+
+  /* Trois lignes au plus, collées en bas : les derniers mots restent visibles, les premiers sortent par le haut. */
+  .heard {
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    max-height: 60px;
+    overflow: hidden;
+    line-height: 20px;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+  .heard p {
+    flex: none;
+    margin: 0;
+  }
+  .notch .heard {
+    margin: 4px 16px 14px;
+  }
+
   /* L'encoche et la capsule gardent les mêmes couleurs dans les deux thèmes. */
   .notch,
   .capsule {
@@ -284,6 +326,7 @@
   }
   .notch {
     --soft: #2e3331;
+    display: flow-root;
     position: relative;
     box-sizing: border-box;
     width: 320px;
@@ -358,6 +401,17 @@
       inset 0 1px 0 rgb(255 255 255 / 34%),
       0 0 0 0.5px rgb(0 0 0 / 35%),
       0 12px 22px -8px rgb(4 26 18 / 60%);
+  }
+  .capsule.tall {
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 8px 12px;
+    width: 380px;
+    height: auto;
+    padding: 14px 20px 10px;
+  }
+  .capsule .heard {
+    flex: 0 0 100%;
   }
   .capsule button {
     margin-right: -10px;

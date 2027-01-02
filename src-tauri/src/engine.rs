@@ -24,8 +24,12 @@ pub struct Engine {
 }
 
 impl Engine {
+    pub fn has(&self, id: &str) -> bool {
+        self.current.as_ref().is_some_and(|(loaded, _)| loaded == id)
+    }
+
     pub fn load(&mut self, id: &str, kind: Kind, path: &Path) -> Result<(), TranscribeError> {
-        if self.current.as_ref().is_some_and(|(loaded, _)| loaded == id) {
+        if self.has(id) {
             return Ok(());
         }
         // Libère l'ancien modèle avant : deux gros modèles ne tiennent pas partout en mémoire.
@@ -41,7 +45,7 @@ impl Engine {
     }
 
     pub fn unload(&mut self, id: &str) {
-        if self.current.as_ref().is_some_and(|(loaded, _)| loaded == id) {
+        if self.has(id) {
             self.current = None;
         }
     }

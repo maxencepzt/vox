@@ -192,6 +192,21 @@
       </div>
     </fieldset>
     <div class="row">
+      <span>
+        Texte en direct
+        <span class="hint">
+          Tes mots s'écrivent dans la petite fenêtre pendant que tu parles. Avec Parakeet seulement.
+        </span>
+      </span>
+      <button
+        class="switch"
+        role="switch"
+        aria-label="Texte en direct"
+        aria-checked={settings.current.liveText}
+        onclick={() => settings.change({ liveText: !settings.current.liveText })}
+      ></button>
+    </div>
+    <div class="row">
       <label for="microphone">Micro</label>
       <select
         id="microphone"

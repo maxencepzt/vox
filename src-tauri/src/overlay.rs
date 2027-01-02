@@ -8,7 +8,7 @@ use tauri::{
 
 const LABEL: &str = "overlay";
 /// Plus grande que l'affichage : l'ombre et les formes y tiennent toutes.
-const SIZE: LogicalSize<f64> = LogicalSize::new(460.0, 150.0);
+const SIZE: LogicalSize<f64> = LogicalSize::new(460.0, 200.0);
 
 #[derive(Serialize, Clone)]
 #[serde(tag = "state", rename_all = "camelCase", rename_all_fields = "camelCase")]
@@ -145,6 +145,11 @@ pub fn show(app: &AppHandle, view: View) {
 
 pub fn level(app: &AppHandle, level: f32) {
     let _ = app.emit_to(LABEL, "level", level);
+}
+
+/// Les mots compris jusqu'ici, pendant que l'utilisateur parle.
+pub fn heard(app: &AppHandle, text: &str) {
+    let _ = app.emit_to(LABEL, "heard", text);
 }
 
 /// En haut ou en bas de l'écran où se trouve la souris.
