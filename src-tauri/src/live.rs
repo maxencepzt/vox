@@ -21,8 +21,8 @@ use std::{
 use tauri::AppHandle;
 use transcribe_rs::TranscribeError;
 
-/// Repos entre deux passes.
-const EVERY: Duration = Duration::from_millis(500);
+/// Repos entre deux passes. Plus court, deux passes entendent presque le même son et confirment des mots faux.
+const EVERY: Duration = Duration::from_millis(300);
 /// En dessous, le modèle invente des mots.
 const SHORTEST: usize = RATE / 2;
 /// Sans pause, la phrase est coupée là : une passe dure autant que le collage peut attendre.
