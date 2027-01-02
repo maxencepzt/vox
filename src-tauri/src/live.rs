@@ -71,12 +71,13 @@ fn run(
         if over.load(Ordering::Relaxed) {
             return Ok(());
         }
-        let samples = listener.since(start)?;
+        // Occupé ou pas encore chargé : on retente à la passe suivante, sans jamais faire la queue.
+        let Some(mut engine) = state.engine_if_free(model) else { continue };
+        // Le retard pris en attendant se rattrape en plusieurs passes : une seule ferait attendre le collage.
+        let samples = listener.since(start, LONGEST + RATE)?;
         if samples.len() < SHORTEST {
             continue;
         }
-        // Occupé ou pas encore chargé : on retente à la passe suivante, sans jamais faire la queue.
-        let Some(mut engine) = state.engine_if_free(model) else { continue };
         if over.load(Ordering::Relaxed) {
             return Ok(());
         }

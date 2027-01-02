@@ -101,9 +101,10 @@ pub struct Listener {
 }
 
 impl Listener {
-    /// Le son reçu depuis cette position, à 16 kHz. Vide une fois l'enregistrement fini.
-    pub fn since(&self, start: usize) -> Result<Vec<f32>, String> {
-        let samples = self.samples.lock().unwrap().get(start..).unwrap_or_default().to_vec();
+    /// Le son reçu depuis cette position, à 16 kHz, sur `longest` au plus. Vide une fois l'enregistrement fini.
+    pub fn since(&self, start: usize, longest: usize) -> Result<Vec<f32>, String> {
+        let longest = self.position(longest);
+        let samples = self.samples.lock().unwrap().iter().skip(start).take(longest).copied().collect();
         resample(samples, self.rate)
     }
 
@@ -248,9 +249,10 @@ mod tests {
     #[test]
     fn a_listener_reads_the_rest_at_the_rate_of_the_models() {
         let listener = Listener { samples: Arc::new(Mutex::new(tone(48_000, 3))), rate: 48_000 };
-        assert_eq!(listener.since(listener.position(2 * RATE)).unwrap().len(), RATE);
+        assert_eq!(listener.since(listener.position(2 * RATE), 5 * RATE).unwrap().len(), RATE);
+        assert_eq!(listener.since(0, 2 * RATE).unwrap().len(), 2 * RATE);
         listener.samples.lock().unwrap().clear();
-        assert!(listener.since(48_000).unwrap().is_empty());
+        assert!(listener.since(48_000, RATE).unwrap().is_empty());
     }
 
     #[test]

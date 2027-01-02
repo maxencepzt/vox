@@ -38,7 +38,7 @@ Le réglage « Texte en direct », éteint par défaut, écrit les mots dans la 
 
 - **Un mot s'affiche quand deux passes de suite l'ont entendu.** Parakeet invente la fin d'une phrase coupée : « dans Photoshop, une page de photos » avant d'entendre « une claire et une sombre ». Le texte a donc un peu de retard, mais il ne recule jamais. Le repos de 0,3 seconde est un compromis mesuré : à 0,5 le retard augmente de moitié, à 0,2 des mots faux s'affichent.
 - **Une phrase est figée à la première pause** de 0,4 seconde, ou après 12 secondes sans pause. Une passe reste ainsi courte. Une coupure sans pause peut laisser un point ou une majuscule de trop, à l'écran seulement.
-- **La dictée passe toujours avant.** Le direct ne charge aucun modèle et n'attend jamais son tour (`engine_if_free`). À la fin, il s'arrête, et le collage attend au plus la passe en cours : 0,28 seconde mesurée sur un M4 Pro.
+- **La dictée passe toujours avant.** Le direct ne charge aucun modèle et n'attend jamais son tour (`engine_if_free`). Le retard pris pendant qu'un fichier se transcrit se rattrape en passes de 13 secondes de son au plus. À la fin, le direct s'arrête, et le collage attend au plus la passe en cours : 0,28 seconde mesurée sur un M4 Pro.
 - **Parakeet seulement.** Cohere met jusqu'à 1,9 seconde par passe, autant de retard pour le collage. Whisper n'a pas été mesuré.
 - Les lecteurs d'écran ignorent ce texte : lu à voix haute, il entrerait dans le micro.
 
